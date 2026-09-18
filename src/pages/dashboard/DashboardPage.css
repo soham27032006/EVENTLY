@@ -1,0 +1,9 @@
+.dash-page {
+  display: flex;
+  flex-direction: column;
+}
+
+.dash-empty {
+  padding-block: var(--sp-16);
+  max-width: 420px;
+}

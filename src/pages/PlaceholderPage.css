@@ -1,0 +1,14 @@
+.placeholder {
+  display: flex;
+  justify-content: center;
+  padding-block: var(--sp-20);
+}
+
+.placeholder__inner {
+  max-width: 42ch;
+}
+
+.placeholder__title {
+  text-transform: uppercase;
+  font-size: var(--text-display-l);
+}

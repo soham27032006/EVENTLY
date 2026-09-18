@@ -1,0 +1,106 @@
+.navbar {
+  position: sticky;
+  top: 0;
+  z-index: var(--z-navbar);
+  background: var(--canvas);
+  border-bottom: 1px solid var(--line-subtle);
+}
+
+.navbar__inner {
+  height: var(--navbar-h);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--sp-6);
+}
+
+.navbar__brand {
+  font-family: var(--font-display);
+  color: var(--ink-1);
+  font-size: var(--text-title);
+  letter-spacing: var(--tracking-display);
+}
+
+.navbar__links {
+  display: none;
+  align-items: center;
+  gap: var(--sp-8);
+}
+
+.navbar__link {
+  color: var(--ink-2);
+  font-size: var(--text-body);
+  font-weight: 500;
+  padding-block: var(--sp-2);
+  border-bottom: 2px solid transparent;
+  transition: color var(--dur) var(--ease);
+}
+.navbar__link:hover {
+  color: var(--ink-1);
+}
+.navbar__link--active {
+  color: var(--ink-1);
+  border-bottom-color: var(--accent);
+}
+
+.navbar__actions {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-3);
+}
+
+.navbar__login {
+  border-radius: var(--radius-full);
+  padding: var(--sp-2) var(--sp-5);
+  font-size: var(--text-meta);
+}
+
+.navbar__icon-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 36px;
+  height: 36px;
+  border-radius: var(--radius-full);
+  border: 1px solid var(--line-strong);
+  color: var(--ink-1);
+  background: transparent;
+  cursor: pointer;
+  transition: background var(--dur) var(--ease);
+}
+.navbar__icon-btn:hover {
+  background: var(--raised);
+}
+
+.navbar__toggle {
+  display: inline-flex;
+}
+
+.navbar__panel {
+  border-bottom: 1px solid var(--line-subtle);
+  background: var(--canvas);
+}
+.navbar__panel-inner {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-2);
+  padding-block: var(--sp-4);
+}
+.navbar__panel-link {
+  color: var(--ink-2);
+  font-weight: 500;
+  padding: var(--sp-3) 0;
+  border-bottom: 1px solid var(--line-subtle);
+}
+.navbar__panel-link--active {
+  color: var(--ink-1);
+}
+
+@media (min-width: 1024px) {
+  .navbar__links {
+    display: flex;
+  }
+  .navbar__toggle {
+    display: none;
+  }
+}

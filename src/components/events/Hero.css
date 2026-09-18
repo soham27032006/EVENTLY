@@ -1,0 +1,113 @@
+.hero {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: var(--sp-8);
+  align-items: center;
+}
+
+.hero__text {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-4);
+  order: 2;
+}
+
+.hero__eyebrow {
+  font-size: var(--text-micro);
+  text-transform: uppercase;
+  letter-spacing: var(--tracking-wide);
+  color: var(--ink-3);
+  font-weight: 600;
+}
+
+.hero__title {
+  display: flex;
+  flex-direction: column;
+  font-family: var(--font-display);
+  font-size: clamp(2.75rem, 8vw, 4.5rem);
+  font-style: italic;
+  text-transform: uppercase;
+  line-height: 0.9;
+  letter-spacing: -0.02em;
+}
+.hero__title-accent {
+  color: var(--accent);
+}
+.hero__title-ink {
+  color: var(--ink-1);
+}
+
+.hero__lede {
+  color: var(--ink-2);
+  max-width: 42ch;
+  line-height: var(--leading-snug);
+}
+
+.hero__media-wrap {
+  position: relative;
+  order: 1;
+}
+
+.hero__media {
+  border-radius: var(--radius-lg);
+  aspect-ratio: 16 / 11;
+  overflow: hidden;
+}
+
+.hero__crown {
+  position: absolute;
+  top: calc(var(--sp-6) * -1);
+  left: var(--sp-6);
+  z-index: 2;
+}
+
+.hero__doodle {
+  position: absolute;
+  top: var(--sp-4);
+  right: var(--sp-5);
+  font-family: var(--font-doodle);
+  color: #fff;
+  font-size: 1.1rem;
+  font-weight: 700;
+  line-height: 1.15;
+  text-align: right;
+  transform: rotate(-5deg);
+  z-index: 2;
+  pointer-events: none;
+  user-select: none;
+  text-shadow: 0 1px 4px rgba(0,0,0,0.6);
+}
+.hero__doodle::after {
+  content: '';
+  display: block;
+  height: 2px;
+  background: var(--accent);
+  margin-top: 4px;
+  border-radius: 2px;
+}
+
+@media (min-width: 1024px) {
+  .hero {
+    grid-template-columns: 45fr 55fr;
+    align-items: stretch;
+    gap: var(--sp-10);
+  }
+  .hero__text {
+    order: 1;
+    justify-content: center;
+  }
+  .hero__media-wrap {
+    order: 2;
+  }
+  .hero__media {
+    aspect-ratio: unset;
+    height: 100%;
+    min-height: 400px;
+  }
+  .hero__title {
+    font-size: clamp(3.5rem, 5.5vw, 4.75rem);
+  }
+  .hero__doodle {
+    font-size: 1.25rem;
+  }
+}

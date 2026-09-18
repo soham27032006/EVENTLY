@@ -1,0 +1,343 @@
+/* ---------- Layout helpers ---------- */
+.page {
+  width: 100%;
+  max-width: var(--page-max);
+  margin-inline: auto;
+  padding-inline: var(--page-pad);
+}
+
+.stack {
+  display: flex;
+  flex-direction: column;
+  gap: var(--item-gap);
+}
+.stack--tight {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-3);
+}
+
+.row {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-3);
+}
+.row--between {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--sp-3);
+}
+
+.section {
+  margin-block: var(--section-gap);
+}
+
+/* ---------- Buttons ---------- */
+.btn {
+  font-family: var(--font-ui);
+  font-weight: 600;
+  font-size: var(--text-body);
+  border-radius: var(--radius-md);
+  padding: var(--sp-3) var(--sp-5);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--sp-2);
+  border: 1px solid transparent;
+  background: transparent;
+  cursor: pointer;
+  transition:
+    background var(--dur) var(--ease),
+    border-color var(--dur) var(--ease),
+    color var(--dur) var(--ease);
+}
+.btn:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
+.btn--primary {
+  background: var(--accent);
+  color: var(--accent-on);
+  border-color: transparent;
+}
+.btn--primary:hover {
+  background: var(--accent-hover);
+}
+.btn--primary:active {
+  background: var(--accent-pressed);
+}
+
+.btn--ghost {
+  background: transparent;
+  border: 1px solid var(--line-strong);
+  color: var(--ink-1);
+}
+.btn--ghost:hover {
+  background: var(--hover);
+}
+
+.btn--quiet {
+  color: var(--ink-2);
+}
+.btn--quiet:hover {
+  color: var(--ink-1);
+}
+
+.btn--danger {
+  color: var(--danger);
+}
+.btn--danger:hover {
+  color: var(--danger);
+}
+
+.btn--lg {
+  padding: var(--sp-4) var(--sp-6);
+  font-size: var(--text-title);
+}
+.btn--sm {
+  padding: var(--sp-2) var(--sp-3);
+  font-size: var(--text-meta);
+}
+
+/* ---------- Pills & badges ---------- */
+.pill {
+  display: inline-flex;
+  align-items: center;
+  border-radius: var(--radius-full);
+  font-size: var(--text-micro);
+  text-transform: uppercase;
+  letter-spacing: var(--tracking-wide);
+  font-weight: 600;
+  padding: var(--sp-1) var(--sp-3);
+  background: var(--raised);
+  color: var(--ink-2);
+  border: 1px solid transparent;
+}
+.pill--accent {
+  color: var(--accent);
+  border-color: var(--accent-line);
+}
+.pill--warning {
+  color: var(--warning);
+  border-color: var(--warning-line);
+}
+.pill--danger {
+  color: var(--danger);
+  border-color: var(--danger-line);
+}
+.badge--category {
+  display: inline-flex;
+  align-items: center;
+  border-radius: var(--radius-full);
+  font-size: var(--text-micro);
+  text-transform: uppercase;
+  letter-spacing: var(--tracking-wide);
+  font-weight: 600;
+  padding: var(--sp-1) var(--sp-3);
+  background: var(--raised);
+  color: var(--ink-2);
+  border: 1px solid transparent;
+}
+
+/* ---------- Cards ---------- */
+.card {
+  background: var(--surface);
+  border: 1px solid var(--line-subtle);
+  border-radius: var(--radius-lg);
+  padding: var(--sp-6);
+}
+.card--flush {
+  padding: 0;
+  overflow: hidden;
+}
+.card--interactive {
+  transition:
+    transform var(--dur) var(--ease),
+    border-color var(--dur) var(--ease);
+}
+.card--interactive:hover {
+  transform: translateY(-2px);
+  border-color: var(--line-strong);
+}
+@media (prefers-reduced-motion: reduce) {
+  .card--interactive:hover {
+    transform: none;
+  }
+}
+
+/* ---------- Form controls ---------- */
+.field {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-2);
+}
+.field__label {
+  font-size: var(--text-meta);
+  color: var(--ink-2);
+  font-weight: 500;
+}
+.input,
+.select {
+  background: var(--surface);
+  border: 1px solid var(--line-strong);
+  border-radius: var(--radius-md);
+  padding: var(--sp-3) var(--sp-4);
+  color: var(--ink-1);
+  transition: border-color var(--dur) var(--ease);
+}
+.input::placeholder {
+  color: var(--ink-3);
+}
+.input:focus,
+.select:focus {
+  outline: none;
+  border-color: var(--accent);
+}
+.field__error {
+  color: var(--danger);
+  font-size: var(--text-meta);
+}
+
+/* ---------- Chips ---------- */
+.chip {
+  display: inline-flex;
+  align-items: center;
+  white-space: nowrap;
+  border-radius: var(--radius-full);
+  font-size: var(--text-meta);
+  font-weight: 500;
+  padding: var(--sp-2) var(--sp-4);
+  background: var(--surface);
+  border: 1px solid var(--line-subtle);
+  color: var(--ink-2);
+  cursor: pointer;
+  transition:
+    background var(--dur) var(--ease),
+    border-color var(--dur) var(--ease),
+    color var(--dur) var(--ease);
+}
+.chip:hover {
+  border-color: var(--line-strong);
+  color: var(--ink-1);
+}
+.chip--active {
+  background: var(--accent);
+  color: var(--accent-on);
+  border-color: transparent;
+}
+.chip--active:hover {
+  color: var(--accent-on);
+}
+
+/* ---------- Media overlay ---------- */
+.media {
+  position: relative;
+  overflow: hidden;
+  border-radius: var(--radius-lg);
+}
+.media__img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.media__scrim {
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(
+    to top,
+    rgba(0, 0, 0, 0.92) 0%,
+    rgba(0, 0, 0, 0.45) 45%,
+    transparent 100%
+  );
+  pointer-events: none;
+}
+
+/* ---------- Doodle ---------- */
+.doodle {
+  font-family: var(--font-doodle);
+  color: var(--ink-1);
+  font-size: 1.5rem;
+  line-height: 1.1;
+  transform: rotate(-4deg);
+  pointer-events: none;
+  user-select: none;
+}
+
+/* ---------- Misc ---------- */
+.eyebrow {
+  font-size: var(--text-micro);
+  text-transform: uppercase;
+  letter-spacing: var(--tracking-wide);
+  color: var(--ink-3);
+  font-weight: 600;
+}
+.meta {
+  font-size: var(--text-meta);
+  color: var(--ink-3);
+}
+.mono {
+  font-family: var(--font-mono);
+}
+.divider {
+  height: 1px;
+  background: var(--line-subtle);
+  border: 0;
+}
+.skeleton {
+  background: linear-gradient(
+    90deg,
+    var(--surface) 25%,
+    var(--hover) 37%,
+    var(--surface) 63%
+  );
+  background-size: 400% 100%;
+  animation: skeleton-shimmer 1.4s ease infinite;
+  border-radius: var(--radius-md);
+}
+@keyframes skeleton-shimmer {
+  0% {
+    background-position: 100% 50%;
+  }
+  100% {
+    background-position: 0 50%;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .skeleton {
+    animation: none;
+  }
+}
+.empty-state {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  gap: var(--sp-3);
+}
+.empty-state__title {
+  color: var(--ink-1);
+}
+.empty-state__line {
+  color: var(--ink-2);
+}
+
+/* shared date block used by cards and the upcoming rail */
+.date-block {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  line-height: 1;
+}
+.date-block__day {
+  font-family: var(--font-display);
+  color: var(--ink-1);
+  font-size: var(--text-display-m);
+}
+.date-block__month {
+  font-size: var(--text-micro);
+  letter-spacing: var(--tracking-wide);
+  color: var(--ink-2);
+  text-transform: uppercase;
+}

@@ -1,0 +1,100 @@
+.ws {
+  display: flex;
+  flex-direction: column;
+}
+
+.ws-back {
+  font-size: var(--text-meta);
+  color: var(--ink-3);
+  text-decoration: none;
+  margin-bottom: var(--sp-5);
+  display: inline-flex;
+  align-items: center;
+  gap: var(--sp-1);
+  transition: color var(--dur-fast) var(--ease);
+}
+.ws-back:hover { color: var(--ink-1); }
+
+/* header */
+.ws-header {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: var(--sp-4);
+  margin-bottom: var(--sp-5);
+}
+
+.ws-header__left {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-2);
+}
+
+.ws-title {
+  font-family: var(--font-display);
+  font-size: clamp(1.5rem, 3vw, 2.25rem);
+  font-style: italic;
+  text-transform: uppercase;
+  letter-spacing: var(--tracking-display);
+  color: var(--ink-1);
+  line-height: var(--leading-tight);
+}
+
+.ws-meta {
+  font-size: var(--text-meta);
+  color: var(--ink-3);
+}
+
+/* tabs */
+.ws-tabs {
+  display: flex;
+  gap: 0;
+  border-bottom: 1px solid var(--line-subtle);
+  margin-bottom: var(--sp-6);
+}
+
+.ws-tab {
+  padding: var(--sp-3) var(--sp-5);
+  font-size: var(--text-body);
+  color: var(--ink-2);
+  text-decoration: none;
+  border-bottom: 2px solid transparent;
+  margin-bottom: -1px;
+  transition: color var(--dur-fast) var(--ease), border-color var(--dur-fast) var(--ease);
+}
+
+.ws-tab:hover { color: var(--ink-1); }
+
+.ws-tab--active {
+  color: var(--ink-1);
+  border-bottom-color: var(--accent);
+}
+
+.ws-content {
+  flex: 1;
+}
+
+/* not found / loading */
+.ws-not-found,
+.ws-loading {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding: var(--sp-16);
+  text-align: center;
+  gap: var(--sp-4);
+  color: var(--ink-2);
+}
+
+/* skeleton (also defined in OrganizerHome.css — repeat here for isolation) */
+.skeleton {
+  display: inline-block;
+  background: var(--line-strong);
+  border-radius: 4px;
+  animation: ws-pulse 1.4s ease infinite;
+}
+
+@keyframes ws-pulse {
+  0%, 100% { opacity: 1; }
+  50%       { opacity: 0.4; }
+}

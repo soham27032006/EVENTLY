@@ -1,0 +1,185 @@
+.tp { display: flex; flex-direction: column; align-items: center; padding: var(--sp-10) var(--sp-4) var(--sp-16); }
+
+.tp-state {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  min-height: 40vh;
+  gap: var(--sp-4);
+  text-align: center;
+  padding: var(--sp-10);
+}
+
+/* ── card ── */
+.tp-card {
+  background: var(--surface);
+  border: 1px solid var(--line-subtle);
+  border-radius: var(--radius-lg);
+  width: 100%;
+  max-width: 420px;
+  overflow: hidden;
+}
+
+/* header band */
+.tp-header {
+  background: var(--raised);
+  padding: var(--sp-6);
+  border-bottom: 1px solid var(--line-subtle);
+  transition: background 0.5s ease;
+}
+.tp-header--checkedin {
+  background: var(--accent);
+}
+.tp-organizer {
+  font-size: var(--text-micro);
+  text-transform: uppercase;
+  letter-spacing: var(--tracking-wide);
+  color: var(--ink-3);
+  margin-bottom: var(--sp-2);
+}
+.tp-header--checkedin .tp-organizer { color: rgba(0,0,0,0.55); }
+.tp-event-title {
+  font-family: var(--font-display);
+  font-style: italic;
+  text-transform: uppercase;
+  letter-spacing: var(--tracking-display);
+  font-size: clamp(1.25rem, 4vw, 1.75rem);
+  color: var(--ink-1);
+  line-height: var(--leading-tight);
+}
+.tp-header--checkedin .tp-event-title { color: var(--accent-on); }
+
+/* status row */
+.tp-status-row {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-3);
+  padding: var(--sp-4) var(--sp-6);
+  border-bottom: 1px solid var(--line-subtle);
+}
+
+.tp-pill {
+  display: inline-flex;
+  align-items: center;
+  font-size: var(--text-micro);
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  padding: 3px 10px;
+  border-radius: var(--radius-full);
+}
+.tp-pill--registered  { background: var(--accent-soft); color: var(--accent); border: 1px solid var(--accent-line); }
+.tp-pill--waitlisted  { background: var(--warning-soft); color: var(--warning); border: 1px solid var(--warning-line); }
+.tp-pill--checkedin   { background: var(--accent); color: var(--accent-on); }
+.tp-pill--attended    { background: var(--accent); color: var(--accent-on); }
+.tp-pill--cancelled   { background: var(--line-strong); color: var(--ink-3); }
+
+.tp-checkin-stamp {
+  font-size: var(--text-meta);
+  color: var(--ink-3);
+}
+
+/* QR */
+.tp-qr-wrap {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding: var(--sp-6);
+  gap: var(--sp-3);
+}
+.tp-qr-box {
+  background: #fff;
+  padding: 20px;
+  border-radius: var(--radius-sm);
+  display: inline-flex;
+}
+.tp-feedback-link {
+  font-size: var(--text-meta);
+  color: var(--ink-3);
+  text-decoration: none;
+}
+.tp-feedback-link:hover { color: var(--ink-1); }
+
+.tp-brightness {
+  font-size: var(--text-meta);
+  color: var(--ink-3);
+  text-align: center;
+}
+
+/* code */
+.tp-code-row {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--sp-3);
+  padding: 0 var(--sp-6) var(--sp-4);
+}
+.tp-code {
+  font-family: var(--font-mono);
+  font-size: 1.125rem;
+  font-weight: 700;
+  color: var(--accent);
+  letter-spacing: 0.04em;
+}
+
+/* dashed divider */
+.tp-divider {
+  display: flex;
+  align-items: center;
+  position: relative;
+  margin: 0;
+}
+.tp-divider__line {
+  flex: 1;
+  border-top: 1px dashed var(--line-strong);
+}
+.tp-divider__notch {
+  width: 20px;
+  height: 20px;
+  border-radius: 50%;
+  background: var(--bg);
+  border: 1px solid var(--line-subtle);
+  flex-shrink: 0;
+}
+.tp-divider__notch--left  { margin-left: -10px; border-left: none; }
+.tp-divider__notch--right { margin-right: -10px; border-right: none; }
+
+/* detail rows */
+.tp-details {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-3);
+  padding: var(--sp-5) var(--sp-6);
+}
+.tp-detail-row {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--sp-3);
+  font-size: var(--text-body);
+  color: var(--ink-2);
+}
+.tp-detail-icon { flex-shrink: 0; }
+
+/* actions */
+.tp-actions {
+  margin-top: var(--sp-5);
+  display: flex;
+  gap: var(--sp-3);
+  justify-content: center;
+}
+
+.tp-cancel-wrap {
+  margin-top: var(--sp-4);
+  text-align: center;
+}
+.tp-cancel-btn {
+  background: none;
+  border: none;
+  cursor: pointer;
+  font-size: var(--text-meta);
+  color: var(--danger);
+  text-decoration: underline;
+  padding: var(--sp-2);
+}
+.tp-cancel-btn:hover { opacity: 0.75; }

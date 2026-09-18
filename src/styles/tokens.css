@@ -1,0 +1,119 @@
+:root {
+  /* surfaces */
+  --canvas: #0a0a0a;
+  --surface: #141415;
+  --raised: #1c1c1e;
+  --hover: #232326;
+
+  /* lines */
+  --line-subtle: #262628;
+  --line-strong: #3a3a3d;
+
+  /* text — ink-3 is the lightest text permitted, nothing dimmer */
+  --ink-1: #fafafa;
+  --ink-2: #a1a1a6;
+  --ink-3: #78787d;
+
+  /* accent — only for primary action, active state, and one key number per screen */
+  --accent: #d4ff3f;
+  --accent-hover: #c2f02a;
+  --accent-pressed: #a9d91f;
+  --accent-on: #0a0a0a;
+  --accent-soft: rgba(212, 255, 63, 0.1);
+  --accent-line: rgba(212, 255, 63, 0.3);
+
+  /* semantic — no second green, accent IS success. no info colour. */
+  --warning: #ffb020;
+  --warning-soft: rgba(255, 176, 32, 0.1);
+  --warning-line: rgba(255, 176, 32, 0.3);
+  --danger: #ff5c5c;
+  --danger-soft: rgba(255, 92, 92, 0.1);
+  --danger-line: rgba(255, 92, 92, 0.3);
+
+  /* charts — one family, not a rainbow */
+  --chart-1: #d4ff3f;
+  --chart-2: #9fc42e;
+  --chart-3: #6b8a1f;
+  --chart-4: #3d4f14;
+  --chart-rest: #3a3a3d;
+
+  /* type families */
+  --font-display: 'Anton', 'Arial Narrow', sans-serif;
+  --font-ui: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+  --font-doodle: 'Caveat', cursive;
+  --font-mono: ui-monospace, 'SF Mono', 'Cascadia Mono', monospace;
+
+  /* type ramp — seven sizes only, reuse the nearest one */
+  --text-display-xl: clamp(2.75rem, 6vw, 4.5rem);
+  --text-display-l: clamp(2rem, 4vw, 3rem);
+  --text-display-m: clamp(1.5rem, 2.5vw, 2rem);
+  --text-title: 1.125rem;
+  --text-body: 0.9375rem;
+  --text-meta: 0.8125rem;
+  --text-micro: 0.6875rem;
+
+  --leading-tight: 0.95;
+  --leading-snug: 1.2;
+  --leading-normal: 1.6;
+  --tracking-display: -0.02em;
+  --tracking-wide: 0.08em;
+
+  /* spacing scale — only these values, no arbitrary margins */
+  --sp-1: 0.25rem;
+  --sp-2: 0.5rem;
+  --sp-3: 0.75rem;
+  --sp-4: 1rem;
+  --sp-5: 1.25rem;
+  --sp-6: 1.5rem;
+  --sp-8: 2rem;
+  --sp-10: 2.5rem;
+  --sp-12: 3rem;
+  --sp-16: 4rem;
+  --sp-20: 5rem;
+
+  /* vertical rhythm — use these for gaps, never ad-hoc values */
+  --section-gap: var(--sp-20);
+  --block-gap: var(--sp-12);
+  --item-gap: var(--sp-6);
+
+  /* radius */
+  --radius-sm: 8px;
+  --radius-md: 12px;
+  --radius-lg: 16px;
+  --radius-xl: 24px;
+  --radius-full: 999px;
+
+  /* layout */
+  --page-max: 1280px;
+  --page-pad: var(--sp-6);
+  --sidebar-w: 240px;
+  --navbar-h: 64px;
+
+  /* motion — nothing in the interface exceeds 240ms */
+  --ease: cubic-bezier(0.2, 0, 0.2, 1);
+  --dur-fast: 120ms;
+  --dur: 180ms;
+  --dur-slow: 240ms;
+
+  /* elevation — on near-black, depth comes from borders more than shadow */
+  --shadow-raised: 0 8px 24px rgba(0, 0, 0, 0.5);
+  --shadow-overlay: 0 16px 48px rgba(0, 0, 0, 0.65);
+
+  /* z-index */
+  --z-sticky: 10;
+  --z-navbar: 20;
+  --z-drawer: 30;
+  --z-modal: 40;
+  --z-toast: 50;
+}
+
+@media (min-width: 768px) {
+  :root {
+    --page-pad: var(--sp-8);
+  }
+}
+@media (min-width: 1280px) {
+  :root {
+    --page-pad: var(--sp-10);
+  }
+}
