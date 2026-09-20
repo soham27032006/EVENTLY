@@ -1,0 +1,448 @@
+# Evently — Project Log
+
+**Project:** Evently — a college event discovery and management platform
+**Phase:** 1, frontend only. No backend, no database, no real authentication, no AI.
+**Team:** 3 people, ~5 weeks
+**Last updated:** 18 September 2026
+
+This file records what the project is, every decision taken and why, what has
+been built, and what is left. It is the single place to catch up from.
+
+---
+
+## 1. What Evently does
+
+One platform covering the full lifecycle of a campus event:
+
+```
+Create → Publish → Register → Manage → Check-in → Feedback → Analyse
+```
+
+Two roles, and only two:
+
+| Role | Can do |
+|---|---|
+| **Student** | Browse events, register, hold a QR ticket, see what they attended, give feedback |
+| **Organizer** | Create / edit / delete events, publish, manage status, see the registration list, search and filter attendees, scan tickets at the gate, read feedback |
+
+Cut from the original idea: clubs, club heads, club join requests, admin
+approval flows, volunteer / speaker / sponsor portals, payments, AI features.
+Each of those adds a role tree or a server dependency, and none survives a
+five-week frontend-only slice.
+
+---
+
+## 2. Stack — and how we got here
+
+**Final stack:** Vite + React + plain CSS + JavaScript (`.jsx` / `.js`).
+Dependencies: `react`, `react-dom`, `react-router-dom`, plus `qrcode.react`
+and `html5-qrcode` for the QR features.
+
+**Hard constraint:** the project is graded against a stack requirement of
+HTML, CSS, JavaScript and React. No TypeScript. No Tailwind. No UI kit.
+
+### The tool journey, and what each step taught us
+
+1. **Lovable** — built the first landing page. Design came out strong, but the
+   project ran on TanStack Start + TypeScript + Tailwind. TanStack Start is a
+   full-stack SSR framework, and SSR breaks a `localStorage`-backed app
+   (`localStorage is not defined` on the server, plus hydration mismatches).
+   Lovable then confirmed it cannot produce a plain-JS, no-Tailwind project.
+2. **Figma Make** — same visual quality, and crucially it builds on **Vite +
+   React**, so there is no SSR problem. Its output was already HTML/CSS/JS/React
+   with no Tailwind; only two build-config files were `.ts`, and those were
+   converted. **This is the tool the project now uses.**
+3. **A local build in this repo** — started as a fallback while the tool
+   question was open. Still present in `src/`. See section 8.
+
+**Lesson worth keeping:** every AI app-builder has an opinionated default
+stack. Confirm it before building screens, not after. Converting one page is
+cheap; converting twelve is a rewrite.
+
+---
+
+## 3. Architecture
+
+### The one rule
+
+> No React component, page, route or hook ever touches `localStorage`.
+> Every read and write goes through `src/services/api.js`.
+> `src/services/storage.js` is the only file allowed to contain the string
+> `localStorage`.
+
+That single file is the Phase 2 swap point. When a real Express API exists,
+the bodies of the `api.js` methods change from reading storage to calling
+`fetch()`. No component, page or hook changes. Every prompt ends by asking for
+a search of `src/` for `localStorage` to prove the rule held.
+
+Related rule: no route `loader` or `beforeLoad` may call `api.js`. Data is
+fetched inside components via hooks, on the client.
+
+### Layers
+
+```
+Pages          (src/pages)
+   ↓ call
+Hooks          (src/hooks/useEvents, useRegistrations, ...)
+   ↓ call
+api.js         async facade, Promise-based, fake 250–400ms latency
+   ↓ call
+storage.js     the ONLY file that knows localStorage exists
+   ↑ seeded from
+src/mock/*.js
+```
+
+### Response envelopes
+
+Every `api.js` method resolves to one of three shapes. Nothing returns a bare
+array or object.
+
+```js
+// list
+{ data: [ ... ], meta: { page, limit, total, totalPages } }
+// single
+{ data: { ... } }
+// error
+{ error: { code, message, field } }
+```
+
+Error codes: `NOT_FOUND`, `VALIDATION_ERROR`, `ALREADY_CHECKED_IN`,
+`EVENT_FULL`, `REGISTRATION_CLOSED`, `UNAUTHORIZED`.
+
+**Expected failures resolve, they do not throw.** `EVENT_FULL` is an outcome,
+not an exception. Throwing would put a `try/catch` in every caller, and half of
+them would forget.
+
+### Date handling
+
+Every timestamp is an ISO 8601 **string**, never a `Date` object — JSON has no
+Date type and the Phase 2 API will return strings. Parsing happens in
+`src/lib/formatDate.js` and nowhere else.
+
+**Date-shift rule:** mock dates are anchored to a `SEED_ANCHOR` constant, and
+seeding shifts every date field forward by the whole-day difference between
+today and that anchor. Hardcoded dates go stale, and a demo where every event
+is in the past looks broken.
+
+---
+
+## 4. Design system
+
+Dark, near-black canvas with a single chartreuse accent, heavy condensed
+display type, and sparse hand-drawn doodle accents.
+
+### Tokens
+
+| Group | Token | Value |
+|---|---|---|
+| Surfaces | `--canvas` | `#0A0A0A` |
+| | `--surface` | `#141415` |
+| | `--raised` | `#1C1C1E` |
+| | `--hover` | `#232326` |
+| Lines | `--line-subtle` | `#262628` |
+| | `--line-strong` | `#3A3A3D` |
+| Text | `--ink-1` | `#FAFAFA` |
+| | `--ink-2` | `#A1A1A6` |
+| | `--ink-3` | `#78787D` — lightest text permitted |
+| Accent | `--accent` | `#D4FF3F` |
+| | `--accent-hover` | `#C2F02A` |
+| | `--accent-pressed` | `#A9D91F` |
+| | `--accent-on` | `#0A0A0A` — text on any lime fill |
+| Semantic | `--warning` | `#FFB020` |
+| | `--danger` | `#FF5C5C` |
+| Charts | `--chart-1..4` | lime → deep olive family |
+| Badge | `--badge-lavender` | `#C9B8FF` |
+
+**Type:** `Anton` for condensed display headlines, `Inter` for interface,
+`Caveat` for doodle handwriting, system monospace for ticket codes.
+
+**Spacing:** one scale — 4, 8, 12, 16, 20, 24, 32, 40, 48, 64, 80px. Nothing
+arbitrary.
+
+### Rules that keep it consistent
+
+1. **Accent discipline.** Lime is used for exactly three things: the primary
+   action, the active or selected state, and at most one key number per screen.
+   One lime-filled button per viewport section; everything else is ghost or
+   quiet.
+2. **Text on lime is always `--accent-on`**, never white.
+3. **Status pills are never solid fills.** Dark chip, coloured text, coloured
+   border at 30% opacity. Five solid pills in one table reads as a circus.
+4. **No blue, purple, teal, indigo or pink.** There is no "info" colour —
+   informational UI uses `--ink-2` with a neutral icon.
+5. **No second green.** Lime *is* the success colour.
+6. **One photo treatment** for every cover image: the photograph fills the
+   whole card and text sits on top of a gradient scrim. Never a photo on one
+   half and text on the other.
+7. **Never render `0` as a headline number.** Use an em dash. A row of cards
+   reading `0` is the fastest way to make a working product look broken.
+8. **Doodle budget: two per screen, maximum.** An accent only works when rare.
+9. **The QR block is the one exception to the dark theme** — solid white box
+   with white padding. A dark or tinted QR is unreliable under a webcam. That
+   is hardware, not taste.
+
+---
+
+## 5. Screens
+
+### Public / student
+
+| Route | Screen | Notes |
+|---|---|---|
+| `/` | Landing | Asymmetric hero, finder bar, chip filters, editorial featured grid, right rail, stats strip, footer |
+| `/events` | Browse | Search, category chips, sort, pagination. Published only |
+| `/events/:slug` | Event detail | Sticky action card whose label depends on role, capacity and deadline |
+| `/events/:slug/register` | Register | A page, not a modal |
+| `/tickets/:id` | My ticket | QR on white, one status pill, live flip on scan |
+| `/events/:slug/feedback` | Feedback form | Rating, NPS, tags, comment |
+| `/login` | Demo login | Persona picker, role toggle, reset demo data |
+
+### Student dashboard
+
+| Route | Screen | Notes |
+|---|---|---|
+| `/dashboard` | Dashboard | Next-event card as the hero. **No stat cards** |
+| `/dashboard/registrations` | My Registrations | Upcoming / Past toggle, row list |
+| `/dashboard/activity` | My Activity | Poster-scale headline numbers, attendance history |
+
+### Organizer dashboard
+
+| Route | Screen | Notes |
+|---|---|---|
+| `/dashboard` | Dashboard | Four stat cards, 14-day CSS bar chart, upcoming, recent activity |
+| `/dashboard/events` | My Events | Row list, status filter, actions menu |
+| `/dashboard/events/new` | Create event | Three-step wizard |
+| `/dashboard/events/:id/edit` | Edit event | Same form, keeps status |
+| `/dashboard/events/:id` | Event overview | Stats, capacity, check-ins by hour |
+| `/dashboard/events/:id/attendees` | Attendees | Search, filters, sort, drawer with QR, CSV export |
+| `/dashboard/events/:id/check-in` | Check-in | Camera scanner, five result states, live feed |
+| `/dashboard/events/:id/feedback` | Feedback results | Summary, distribution, anonymous comments |
+
+**Why the organizer workspace is per-event:** attendees, check-in and status
+all belong to one event. A global sidebar item named `Attendees` immediately
+raises "for which event?", and the usual fix is bolting an event-picker on top
+— a worse version of just scoping the route.
+
+---
+
+## 6. Decisions log
+
+Every non-obvious call, and the reason. These are the ones worth defending in
+a review.
+
+### Product scope
+
+- **Clubs removed entirely.** A club layer adds membership, join requests and
+  an approval tree. It triples the screen count and none of it is the point.
+- **`Dashboard` is the nav label, not `Create Event`.** Role-neutral, so one
+  label serves both students and organizers; the destination is decided by who
+  is logged in.
+- **`My Ticket` is not a sidebar item.** A registration *is* a ticket. The
+  ticket is a detail page reached from a row, and a singular nav item cannot
+  point at one of five tickets.
+- **`My Registrations` and `My Activity` are different pages, not one list.**
+  Registrations is everything signed up for; Activity is only what was
+  attended, plus hours. The overlap is resolved by the Upcoming/Past toggle.
+
+### Data and rules
+
+- **Event full does not reject a registration.** It creates the record as
+  `waitlisted`. Only a closed registration window is a hard no. This keeps the
+  waitlist state reachable instead of being a code path nobody sees.
+- **Deleting an event with registrations is refused.** Cancel it instead.
+  Silently destroying attendee records looks fine in a demo and is
+  indefensible in review.
+- **Status transitions are enforced in the API and the UI never offers an
+  illegal one.** `draft → published → ongoing → completed`, plus
+  `published → cancelled`, and `published → draft` only while there are zero
+  registrations.
+- **The hours rule lives in exactly one function.** Hours are counted only when
+  `checkedInAt` is set; a no-show contributes 0. Written three times, the
+  dashboard, the activity page and the organizer analytics would disagree, and
+  a reviewer would find it.
+- **`attendee` on a Registration is an embedded snapshot,** not a reference.
+  Registered details must not change if the user later edits their profile.
+  Real ticketing systems do the same.
+- **Check-ins are a separate collection** even though `checkedInAt` exists,
+  because duplicate-scan detection and the live feed both read the log.
+- **Feedback does not require a check-in.** Someone who registered and could
+  not get in has an opinion worth hearing; blocking them hides exactly the
+  feedback an organizer needs. Attendance is stored and filterable instead.
+- **Feedback is anonymous to the organizer,** including in the CSV export.
+  Names attached to criticism change what students are willing to write, and
+  that promise cannot be walked back once the UI shows names.
+
+### UX
+
+- **Register is a page, not a modal.** It carries validation, a deadline, a
+  capacity rule and a shareable success state. A modal makes all four worse.
+- **One status pill on the ticket, not two.** Registration status and check-in
+  status are one state machine: `Registered → Checked in → Attended`, with
+  `Waitlisted` and `Cancelled` branches. Two pills side by side makes people
+  ask which is real.
+- **Manual ticket-code entry is always visible,** never behind a toggle. If the
+  room is dark or the camera fails, that input is what saves the demo.
+- **Duplicate-scan guard of 3 seconds.** Without it the camera decodes the same
+  payload dozens of times a second and the feed fills with noise.
+- **Undo on check-in.** A gate volunteer will scan the wrong person eventually,
+  and without undo the only fix is resetting the demo.
+- **Audible scan feedback** via the Web Audio API — a person working a gate is
+  looking at the queue, not the screen.
+- **Charts are plain CSS bars.** No charting library. Fourteen divs with
+  percentage heights, and one fewer dependency to justify.
+- **Response rate is more prominent than response count.** Twelve responses
+  from twenty attendees and from three hundred are different facts.
+- **Default the activity filter to `All time`,** not `This month` — otherwise a
+  new account shows a page of zeros.
+- **Seed data deliberately covers every state:** one full event, one with a
+  closed window, one draft, one cancelled, two completed with attendance, one
+  waitlisted registration, one missed attendance. Seed data that only shows the
+  happy path means the empty, full and closed states go untested until the week
+  of submission.
+
+---
+
+## 7. Build order
+
+Deliberate. A dashboard is a summary, so the data has to exist first.
+
+```
+0.  Palette lock + landing colour sweep          done
+1.  Landing page to match the reference           done
+2.  Login, roles, dashboard shell                 prompt written
+3.  Data layer + organizer events CRUD            prompt written
+4.  Attendees + QR check-in                       prompt written
+5.  Browse, detail, register, ticket              prompt written
+6.  Student dashboard, registrations, activity     prompt written
+7.  Feedback, both views                          prompt written
+8.  Polish pass + README                          not written
+```
+
+Steps 5 and 4 together close the loop: register on a laptop, open the ticket
+on a phone, hold it to the webcam, watch the status flip.
+
+---
+
+## 8. Repository contents
+
+```
+docs/
+  PROJECT-LOG.md                                  this file
+  superpowers/specs/
+    2026-09-13-evently-phase1-frontend-design.md  the original full spec
+output/
+  imagegen/
+    evently-homepage-prompt.txt                   early homepage image prompt
+    student-dashboard-prompt.txt                  image-gen prompts for
+    my-registrations-prompt.txt                     visualising screens
+    my-activity-prompt.txt
+  lovable/
+    00-palette-lock.md              superseded, for the old Lovable project
+    00-stack-and-landing.md         fresh-project stack lock + landing
+    01a-spa-mode.md                 superseded, TanStack-specific
+    01b-typescript-to-javascript.md superseded, TanStack-specific
+    02-data-layer.md                superseded by 05
+    03-ui-fixes.md                  landing fixes, applied
+    04-auth-and-dashboard-shell.md  login, roles, shell
+    05-organizer-events.md          data layer + event CRUD
+    06-attendees-and-checkin.md     attendees + QR scanner
+    07-browse-detail-register-ticket.md
+    08-student-dashboard.md
+    09-feedback.md
+src/                                local fallback build, landing page only
+index.html, package.json, vite.config.js
+```
+
+### About `src/`
+
+`src/` is a **local fallback build** started while the tool question was open.
+It contains a working Vite + React + plain CSS landing page with the full
+design system in `src/styles/`. The project's live code lives in Figma Make.
+
+Two options, and a decision is owed:
+
+- **Keep it** as a reference implementation of the design system
+  (`tokens.css`, `base.css`, `components.css` are the canonical values).
+- **Delete it** to avoid two sources of truth.
+
+The four superseded prompts in `output/lovable/` can be deleted at the same
+time; they target the abandoned TanStack project.
+
+---
+
+## 9. Phase 2 handover
+
+When an Express API exists:
+
+1. Rewrite the body of each `api.js` method to `fetch()` the endpoint written
+   in the comment above it. Keep every signature and return shape identical.
+2. Make the Express routes return the same envelopes and record shapes.
+3. Replace the mock session in `AuthContext` with a real token from
+   `POST /api/auth/login`.
+4. Delete `storage.js`, `delay.js` and `src/mock/`.
+
+No component, hook or page should need to change. If one does, the rule in
+section 3 was broken somewhere — fix it there, not in the component.
+
+### Endpoint map
+
+| `api.js` call | Endpoint |
+|---|---|
+| `auth.login({ email, role })` | `POST /api/auth/login` |
+| `auth.me()` | `GET /api/auth/me` |
+| `auth.logout()` | `POST /api/auth/logout` |
+| `events.list(params)` | `GET /api/events` |
+| `events.listByOrganizer(id, p)` | `GET /api/organizers/:id/events` |
+| `events.get(idOrSlug)` | `GET /api/events/:idOrSlug` |
+| `events.create(body)` | `POST /api/events` |
+| `events.update(id, body)` | `PATCH /api/events/:id` |
+| `events.remove(id)` | `DELETE /api/events/:id` |
+| `events.setStatus(id, status)` | `PATCH /api/events/:id/status` |
+| `registrations.listByEvent(id, p)` | `GET /api/events/:id/registrations` |
+| `registrations.listByUser(id, p)` | `GET /api/users/:id/registrations` |
+| `registrations.create(eventId, body)` | `POST /api/events/:id/registrations` |
+| `registrations.get(id)` | `GET /api/registrations/:id` |
+| `registrations.cancel(id)` | `DELETE /api/registrations/:id` |
+| `checkins.scan({ eventId, code })` | `POST /api/events/:id/checkins` |
+| `checkins.manual({ eventId, registrationId })` | `POST /api/events/:id/checkins` |
+| `checkins.undo(checkInId)` | `DELETE /api/checkins/:id` |
+| `checkins.listByEvent(eventId)` | `GET /api/events/:id/checkins` |
+| `feedback.create(eventId, body)` | `POST /api/events/:id/feedback` |
+| `feedback.getByRegistration(regId)` | `GET /api/registrations/:id/feedback` |
+| `feedback.listByEvent(eventId, p)` | `GET /api/events/:id/feedback` |
+| `feedback.summary(eventId)` | `GET /api/events/:id/feedback/summary` |
+| `analytics.organizer(organizerId)` | `GET /api/analytics/organizer` |
+| `analytics.event(eventId)` | `GET /api/events/:id/analytics` |
+| `analytics.studentActivity(userId)` | `GET /api/users/:id/activity` |
+
+---
+
+## 10. Demo script — 7 minutes
+
+1. Landing → browse → filter to a category → open an event. **60s**
+2. Register as a student → the success dialog shows the ticket code. **60s**
+3. Open the ticket on a phone — QR, code, status. **90s**
+4. Switch role to organizer → the registration count has moved. **45s**
+5. Open Check-in → scan the phone from the webcam → the ticket flips live in
+   the other tab. **90s**
+6. Attendees table → search, filter, export CSV. **60s**
+7. Feedback results, then the endpoint map in the README. **45s**
+
+Rehearse it three times on the presentation laptop. Test manual code entry
+before presenting — it is the fallback when the camera fails.
+
+---
+
+## 11. Still to do
+
+- **Polish prompt** (step 8): loading skeletons on every async screen, empty
+  states everywhere, error states tested with
+  `api.__setFailureRate(0.3)`, a responsive pass at 375 / 768 / 1280,
+  keyboard and screen-reader sweep, one spacing scale enforced, and a README.
+- **Cover photographs**: real images in `public/covers/`. Currently referenced
+  by slug — `hero-crowd.jpg`, `after-hours.jpg`, `build-night.jpg`,
+  `design-jam.jpg`, `campus-culture.jpg`.
+- **Decide the fate of `src/`** — see section 8.
+- **README** must state plainly that Phase 1 is frontend plus a mock data
+  layer and that Phase 2 adds the Express API. Never let an examiner discover
+  the mock layer on their own; declare it as a design decision.

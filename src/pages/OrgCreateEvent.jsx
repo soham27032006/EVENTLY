@@ -1,0 +1,328 @@
+import { useState } from 'react'
+import { useNavigate, useParams } from 'react-router-dom'
+import { Button, InputField, TextareaField, Badge } from '@figma/astraui'
+import { ArrowLeft, ChevronDown, CalendarDays, Save, ImagePlus, X } from 'lucide-react'
+import { useAuth } from '../context/AuthContext'
+import { useEvents } from '../context/EventsContext'
+import { CATEGORIES } from '../data/events'
+
+const CATEGORY_COVERS = {
+  Music:  'https://images.unsplash.com/photo-1501386761578-eaa54b0de7a0?w=1200&q=85',
+  Tech:   'https://images.unsplash.com/photo-1504384308090-c894fdcc538d?w=1200&q=85',
+  Arts:   'https://images.unsplash.com/photo-1561070791-2526d30994b5?w=1200&q=85',
+  Sports: 'https://images.unsplash.com/photo-1571019614242-c5c5dee9f50b?w=1200&q=85',
+  Social: 'https://images.unsplash.com/photo-1523240795612-9a054b0db644?w=1200&q=85',
+  Food:   'https://images.unsplash.com/photo-1555244162-803834f70033?w=1200&q=85',
+  All:    'https://images.unsplash.com/photo-1523240795612-9a054b0db644?w=1200&q=85',
+}
+
+function NativeSelect({ label, value, options, onChange }) {
+  return (
+    <div className="flex flex-col gap-xs">
+      <label className="text-label-sm text-text-primary font-medium">{label}</label>
+      <div className="relative">
+        <select
+          value={value}
+          onChange={e => onChange(e.target.value)}
+          className="w-full rounded-corner-md px-md py-sm pr-10 text-label-sm text-text-primary appearance-none"
+          style={{
+            background: 'var(--surface-bg)',
+            border: '1px solid var(--border-primary)',
+            outline: 'none',
+          }}
+        >
+          {options.map(o => (
+            <option key={o.value} value={o.value}>{o.label}</option>
+          ))}
+        </select>
+        <ChevronDown
+          size={14}
+          className="text-text-tertiary pointer-events-none absolute"
+          style={{ right: 12, top: '50%', transform: 'translateY(-50%)' }}
+        />
+      </div>
+    </div>
+  )
+}
+
+function makeSlug(title, id) {
+  return title.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') + '-' + id.replace('org-', '')
+}
+
+export default function OrgCreateEvent() {
+  const navigate = useNavigate()
+  const { id } = useParams()
+  const { user } = useAuth()
+  const { events, addEvent, updateEvent } = useEvents()
+
+  const isEdit = Boolean(id)
+  const existing = id ? events.find(e => e.id === id) : undefined
+
+  const [title, setTitle]       = useState(existing?.title ?? '')
+  const [category, setCategory] = useState(existing?.category ?? 'Social')
+  const [date, setDate]         = useState(existing?.date ?? '')
+  const [time, setTime]         = useState(existing?.time ?? '')
+  const [location, setLocation] = useState(existing?.location ?? '')
+  const [capacity, setCapacity] = useState(String(existing?.capacity ?? 50))
+  const [price, setPrice]       = useState(existing?.price ?? 'Free')
+  const [description, setDescription] = useState(existing?.description ?? '')
+  const [tags, setTags]         = useState(existing?.tags.join(', ') ?? '')
+  const [coverImage, setCoverImage] = useState(existing?.coverPhoto ?? '')
+  const [errors, setErrors]     = useState({})
+
+  const handleImageFile = (e) => {
+    const file = e.target.files?.[0]
+    if (!file) return
+    if (!file.type.startsWith('image/')) {
+      setErrors(p => ({ ...p, cover: 'Please choose an image file.' }))
+      return
+    }
+    const reader = new FileReader()
+    reader.onload = () => { setCoverImage(reader.result); setErrors(p => ({ ...p, cover: '' })) }
+    reader.readAsDataURL(file)
+  }
+  const [saved, setSaved]       = useState(false)
+  const [submitting, setSubmitting] = useState(false)
+
+  const validate = () => {
+    const errs = {}
+    if (!title.trim()) errs.title = 'Event title is required.'
+    if (!date.trim()) errs.date = 'Date is required.'
+    if (!time.trim()) errs.time = 'Time is required.'
+    if (!location.trim()) errs.location = 'Location is required.'
+    if (!capacity || isNaN(Number(capacity)) || Number(capacity) < 1) errs.capacity = 'Enter a valid capacity (min 1).'
+    if (!description.trim()) errs.description = 'Description is required.'
+    return errs
+  }
+
+  const handleSubmit = (e) => {
+    e.preventDefault()
+    if (submitting) return
+    const errs = validate()
+    if (Object.keys(errs).length) { setErrors(errs); return }
+
+    setSubmitting(true)
+    const parsedCap = Math.max(1, parseInt(capacity, 10))
+    const tagArr = tags.split(',').map(t => t.trim()).filter(Boolean)
+    // Store only the user-uploaded image (or empty string).
+    // getEventCover() in display components will pick a unique pool image when empty.
+    const cover = coverImage || ''
+
+    try {
+      if (isEdit && existing) {
+        updateEvent(existing.id, {
+          title: title.trim(),
+          category,
+          date: date.trim(),
+          time: time.trim(),
+          location: location.trim(),
+          capacity: parsedCap,
+          price: price.trim() || 'Free',
+          description: description.trim(),
+          longDescription: description.trim(),
+          tags: tagArr,
+          coverPhoto: cover,
+          status: existing.registered >= parsedCap ? 'full' : existing.registered >= parsedCap * 0.8 ? 'almost-full' : 'open',
+        })
+        setSaved(true)
+        setTimeout(() => navigate(`/org/events/${existing.id}/manage`), 600)
+      } else {
+        const tmpId = `org-${Date.now()}`
+        const slug = makeSlug(title.trim(), tmpId)
+        addEvent({
+          slug,
+          title: title.trim(),
+          category,
+          date: date.trim(),
+          time: time.trim(),
+          location: location.trim(),
+          capacity: parsedCap,
+          registered: 0,
+          price: price.trim() || 'Free',
+          description: description.trim(),
+          longDescription: description.trim(),
+          coverPhoto: cover,
+          photos: cover ? [cover] : [],
+          organizer: user?.club || user?.name || 'Event Organiser',
+          tags: tagArr,
+          status: 'open',
+          createdByEmail: user?.email ?? '',
+        })
+        setSaved(true)
+        setTitle(''); setCategory('Social'); setDate(''); setTime('')
+        setLocation(''); setCapacity('50'); setPrice('Free')
+        setDescription(''); setTags(''); setCoverImage('')
+        setTimeout(() => navigate(`/org/events/${tmpId}/manage`), 600)
+      }
+    } finally {
+      setSubmitting(false)
+    }
+  }
+
+  return (
+    <div className="p-2xl max-w-3xl mx-auto flex flex-col gap-xl animate-fade-up">
+      <div className="flex items-center gap-lg">
+        <button
+          className="flex items-center gap-sm text-text-secondary hover:text-text-primary transition-colors"
+          onClick={() => navigate(-1)}
+        >
+          <ArrowLeft size={16} />
+          <span className="text-label-sm">Back</span>
+        </button>
+      </div>
+
+      <div className="flex items-start justify-between">
+        <div>
+          <div className="flex items-center gap-sm mb-xs">
+            <div className="rounded-corner-sm p-sm" style={{ background: 'var(--brand-tertiary)' }}>
+              <CalendarDays size={16} className="text-brand-primary" />
+            </div>
+            <span className="text-label-sm text-text-secondary">{isEdit ? 'Edit event' : 'New event'}</span>
+          </div>
+          <h1 className="text-title text-text-primary">{isEdit ? 'Edit event details' : 'Create a new event'}</h1>
+        </div>
+        {saved && <Badge label="Saved!" variant="success" />}
+      </div>
+
+      <form onSubmit={handleSubmit} className="flex flex-col gap-xl">
+        <div className="bg-surface-bg rounded-corner-lg p-xl flex flex-col gap-lg">
+          <h2 className="text-label text-text-primary font-semibold">Basic information</h2>
+
+          <div className="flex flex-col gap-xs">
+            <InputField
+              label="Event title"
+              placeholder="e.g. Annual Tech Symposium"
+              value={title}
+              onChange={v => { setTitle(v); setErrors(p => ({ ...p, title: '' })) }}
+            />
+            {errors.title && <p className="text-video-title text-danger">{errors.title}</p>}
+          </div>
+
+          <NativeSelect
+            label="Category"
+            value={category}
+            options={CATEGORIES.filter(c => c !== 'All').map(c => ({ value: c, label: c }))}
+            onChange={setCategory}
+          />
+
+          <div className="flex flex-col gap-xs">
+            <TextareaField
+              label="Description"
+              placeholder="What should attendees expect? Include agenda, speakers, requirements…"
+              value={description}
+              rows={4}
+              onChange={v => { setDescription(v); setErrors(p => ({ ...p, description: '' })) }}
+            />
+            {errors.description && <p className="text-video-title text-danger">{errors.description}</p>}
+          </div>
+
+          <InputField
+            label="Tags (comma-separated)"
+            placeholder="e.g. Tech, Networking, Free Food"
+            value={tags}
+            onChange={setTags}
+          />
+
+          <div className="flex flex-col gap-xs">
+            <label className="text-label-sm text-text-primary font-medium">Cover image</label>
+            {coverImage ? (
+              <div className="relative rounded-corner-md overflow-hidden" style={{ border: '1px solid var(--border-primary)' }}>
+                <img src={coverImage} alt="Cover preview" className="w-full object-cover block" style={{ aspectRatio: '16/9' }} />
+                <button
+                  type="button"
+                  onClick={() => setCoverImage('')}
+                  aria-label="Remove image"
+                  className="absolute flex items-center justify-center rounded-full"
+                  style={{ top: 8, right: 8, width: 28, height: 28, background: 'var(--surface-bg)', border: '1px solid var(--border-primary)' }}
+                >
+                  <X size={14} className="text-text-primary" />
+                </button>
+              </div>
+            ) : (
+              <label
+                className="flex flex-col items-center justify-center gap-sm rounded-corner-md cursor-pointer py-xl text-text-secondary hover:text-text-primary transition-colors"
+                style={{ border: '1px dashed var(--border-primary)', background: 'var(--brand-tertiary)' }}
+              >
+                <ImagePlus size={20} className="text-brand-primary" />
+                <span className="text-label-sm">Upload cover image from file</span>
+                <span className="text-video-title text-text-tertiary">PNG or JPG · optional (category image used if empty)</span>
+                <input type="file" accept="image/*" className="hidden" onChange={handleImageFile} />
+              </label>
+            )}
+            {errors.cover && <p className="text-video-title text-danger">{errors.cover}</p>}
+          </div>
+        </div>
+
+        <div className="bg-surface-bg rounded-corner-lg p-xl flex flex-col gap-lg">
+          <h2 className="text-label text-text-primary font-semibold">Schedule & venue</h2>
+
+          <div className="grid gap-lg" style={{ gridTemplateColumns: '1fr 1fr' }}>
+            <div>
+              <InputField
+                label="Date"
+                placeholder="e.g. Fri, 20 Sep 2026"
+                value={date}
+                onChange={v => { setDate(v); setErrors(p => ({ ...p, date: '' })) }}
+              />
+              {errors.date && <p className="text-video-title text-danger mt-xs">{errors.date}</p>}
+            </div>
+            <div>
+              <InputField
+                label="Time"
+                placeholder="e.g. 6:00 PM – 9:00 PM"
+                value={time}
+                onChange={v => { setTime(v); setErrors(p => ({ ...p, time: '' })) }}
+              />
+              {errors.time && <p className="text-video-title text-danger mt-xs">{errors.time}</p>}
+            </div>
+          </div>
+
+          <div className="flex flex-col gap-xs">
+            <InputField
+              label="Location / Venue"
+              placeholder="e.g. Auditorium, Block A"
+              value={location}
+              onChange={v => { setLocation(v); setErrors(p => ({ ...p, location: '' })) }}
+            />
+            {errors.location && <p className="text-video-title text-danger">{errors.location}</p>}
+          </div>
+        </div>
+
+        <div className="bg-surface-bg rounded-corner-lg p-xl flex flex-col gap-lg">
+          <h2 className="text-label text-text-primary font-semibold">Capacity & pricing</h2>
+
+          <div className="grid gap-lg" style={{ gridTemplateColumns: '1fr 1fr' }}>
+            <div>
+              <InputField
+                label="Capacity (max attendees)"
+                placeholder="e.g. 100"
+                value={capacity}
+                onChange={v => { setCapacity(v); setErrors(p => ({ ...p, capacity: '' })) }}
+              />
+              {errors.capacity && <p className="text-video-title text-danger mt-xs">{errors.capacity}</p>}
+            </div>
+            <InputField
+              label="Price"
+              placeholder="Free / ₹50 / ₹200"
+              value={price}
+              onChange={setPrice}
+            />
+          </div>
+        </div>
+
+        <div className="flex gap-md justify-end">
+          <button
+            type="button"
+            className="text-label-sm text-text-secondary hover:text-text-primary transition-colors px-lg py-sm"
+            onClick={() => navigate(-1)}
+          >
+            Cancel
+          </button>
+          <Button variant="primary" iconStart={<Save size={16} />} disabled={submitting}>
+            {submitting ? (isEdit ? 'Saving…' : 'Publishing…') : (isEdit ? 'Save changes' : 'Publish event')}
+          </Button>
+        </div>
+      </form>
+    </div>
+  )
+}

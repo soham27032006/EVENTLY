@@ -1,0 +1,66 @@
+import { createContext, useContext, useState, useEffect } from 'react'
+import { EVENTS } from '../data/events'
+
+const EventsContext = createContext({
+  events: EVENTS,
+  orgEvents: [],
+  addEvent: () => EVENTS[0],
+  updateEvent: () => {},
+  deleteEvent: () => {},
+  getEventsByOrganiser: () => [],
+})
+
+export function EventsProvider({ children }) {
+  const [orgEvents, setOrgEvents] = useState(() => {
+    try {
+      const stored = localStorage.getItem('evently-org-events')
+      return stored ? JSON.parse(stored) : []
+    } catch {
+      return []
+    }
+  })
+
+  useEffect(() => {
+    localStorage.setItem('evently-org-events', JSON.stringify(orgEvents))
+  }, [orgEvents])
+
+  const events = [...EVENTS, ...orgEvents]
+
+  const addEvent = (data) => {
+    const newEvent = {
+      ...data,
+      id: `org-${Date.now()}`,
+    }
+    setOrgEvents(prev => [...prev, newEvent])
+    return newEvent
+  }
+
+  const updateEvent = (id, updates) => {
+    setOrgEvents(prev =>
+      prev.map(e => (e.id === id ? { ...e, ...updates } : e))
+    )
+  }
+
+  const deleteEvent = (id) => {
+    setOrgEvents(prev => prev.filter(e => e.id !== id))
+  }
+
+  const incrementRegistered = (id) => {
+    setOrgEvents(prev =>
+      prev.map(e => (e.id === id ? { ...e, registered: (e.registered ?? 0) + 1 } : e))
+    )
+  }
+
+  const getEventsByOrganiser = (email) =>
+    orgEvents.filter(e => e.createdByEmail === email)
+
+  return (
+    <EventsContext.Provider value={{ events, orgEvents, addEvent, updateEvent, deleteEvent, incrementRegistered, getEventsByOrganiser }}>
+      {children}
+    </EventsContext.Provider>
+  )
+}
+
+export function useEvents() {
+  return useContext(EventsContext)
+}

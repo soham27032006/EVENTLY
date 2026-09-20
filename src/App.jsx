@@ -1,0 +1,64 @@
+import { BrowserRouter, Routes, Route } from 'react-router-dom'
+import { ThemeProvider } from '@figma/astraui'
+import { AuthProvider } from './context/AuthContext'
+import { EventsProvider } from './context/EventsContext'
+import { RegistrationsProvider } from './context/RegistrationsContext'
+import ProtectedRoute from './components/ProtectedRoute'
+import OrgRoute from './components/OrgRoute'
+import Layout from './components/Layout'
+import RoleHome from './components/RoleHome'
+import Landing from './pages/Landing'
+import Events from './pages/Events'
+import EventDetail from './pages/EventDetail'
+import Register from './pages/Register'
+import Login from './pages/Login'
+import StudentLogin from './pages/StudentLogin'
+import OrganiserLogin from './pages/OrganiserLogin'
+import Registrations from './pages/Registrations'
+import Activity from './pages/Activity'
+import OrgDashboard from './pages/OrgDashboard'
+import OrgCreateEvent from './pages/OrgCreateEvent'
+import OrgManageEvent from './pages/OrgManageEvent'
+import Settings from './pages/Settings'
+
+export default function App() {
+  return (
+    <ThemeProvider>
+      <AuthProvider>
+        <EventsProvider>
+          <RegistrationsProvider>
+            <BrowserRouter>
+              <Routes>
+                <Route path="/login" element={<Login />} />
+                <Route path="/login/student" element={<StudentLogin />} />
+                <Route path="/login/organiser" element={<OrganiserLogin />} />
+                <Route
+                  path="/*"
+                  element={
+                    <ProtectedRoute>
+                      <Layout>
+                        <Routes>
+                          <Route path="/" element={<RoleHome />} />
+                          <Route path="/events" element={<Events />} />
+                          <Route path="/events/:slug" element={<EventDetail />} />
+                          <Route path="/events/:slug/register" element={<Register />} />
+                          <Route path="/registrations" element={<Registrations />} />
+                          <Route path="/activity" element={<Activity />} />
+                          <Route path="/settings" element={<Settings />} />
+                          <Route path="/org/events/create" element={<OrgRoute><OrgCreateEvent /></OrgRoute>} />
+                          <Route path="/org/events/:id/edit" element={<OrgRoute><OrgCreateEvent /></OrgRoute>} />
+                          <Route path="/org/events/:id/manage" element={<OrgRoute><OrgManageEvent /></OrgRoute>} />
+                          <Route path="/org/events" element={<OrgRoute><OrgDashboard /></OrgRoute>} />
+                        </Routes>
+                      </Layout>
+                    </ProtectedRoute>
+                  }
+                />
+              </Routes>
+            </BrowserRouter>
+          </RegistrationsProvider>
+        </EventsProvider>
+      </AuthProvider>
+    </ThemeProvider>
+  )
+}

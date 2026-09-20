@@ -1,0 +1,273 @@
+import { useState } from 'react'
+import { useNavigate, useParams } from 'react-router-dom'
+import { Button, Badge, Tabs, Modal, Avatar } from '@figma/astraui'
+import { ArrowLeft, Users, AlertTriangle, Download, Search } from 'lucide-react'
+import { useEvents } from '../context/EventsContext'
+import { statusConfig } from '../data/events'
+import { getEventCover } from '../utils/eventCover'
+
+const FIRST = ['Arjun', 'Priya', 'Mohammed', 'Sara', 'Raj', 'Ananya', 'Vikram', 'Ishaan', 'Neha', 'Amit', 'Divya', 'Kiran', 'Rohit', 'Meera', 'Aditya', 'Pooja', 'Suresh', 'Kavita', 'Rahul', 'Sanya']
+const LAST  = ['Sharma', 'Patel', 'Khan', 'Mehta', 'Singh', 'Kumar', 'Nair', 'Joshi', 'Verma', 'Gupta', 'Iyer', 'Reddy', 'Pillai', 'Chatterjee', 'Bose', 'Das', 'Mishra', 'Rao', 'Tiwari', 'Agarwal']
+const COLLEGES = ['iit', 'bits', 'vit', 'nit', 'srm', 'manipal']
+
+function generateAttendees(seed, count) {
+  const hash = (s) => s.split('').reduce((a, c) => a * 31 + c.charCodeAt(0), 7)
+  return Array.from({ length: count }, (_, i) => {
+    const h = hash(seed + i)
+    const first = FIRST[Math.abs(h) % FIRST.length]
+    const last = LAST[Math.abs(h * 13) % LAST.length]
+    const college = COLLEGES[Math.abs(h * 7) % COLLEGES.length]
+    return {
+      id: `att-${i}`,
+      name: `${first} ${last}`,
+      email: `${first.toLowerCase()}.${last.toLowerCase()}@${college}.edu.in`,
+      ticket: `EVT-${(Math.abs(h) % 900000 + 100000).toString()}`,
+      checkedIn: i < Math.floor(count * 0.4),
+    }
+  })
+}
+
+export default function OrgManageEvent() {
+  const navigate = useNavigate()
+  const { id } = useParams()
+  const { events, updateEvent, deleteEvent } = useEvents()
+  const [search, setSearch] = useState('')
+  const [confirmDelete, setConfirmDelete] = useState(false)
+  const [newStatus, setNewStatus] = useState('')
+
+  const event = events.find(e => e.id === id)
+
+  if (!event) {
+    return (
+      <div className="p-2xl flex flex-col items-center gap-lg text-center">
+        <p className="text-label text-text-primary">Event not found.</p>
+        <Button variant="neutral" onClick={() => navigate('/')}>Back to dashboard</Button>
+      </div>
+    )
+  }
+
+  const config = statusConfig[event.status]
+  const fillPct = Math.round((event.registered / event.capacity) * 100)
+  const attendees = generateAttendees(event.id, event.registered)
+  const filtered = attendees.filter(a =>
+    a.name.toLowerCase().includes(search.toLowerCase()) ||
+    a.email.toLowerCase().includes(search.toLowerCase()) ||
+    a.ticket.toLowerCase().includes(search.toLowerCase())
+  )
+  const checkedInCount = attendees.filter(a => a.checkedIn).length
+
+  const handleStatusChange = (status) => {
+    updateEvent(event.id, { status })
+    setNewStatus(status)
+  }
+
+  const handleDelete = () => {
+    deleteEvent(event.id)
+    navigate('/')
+  }
+
+  const overviewContent = (
+    <div className="flex flex-col gap-xl pt-lg">
+      <div className="flex gap-xl">
+        <div className="rounded-corner-lg overflow-hidden flex-shrink-0 relative" style={{ width: 200, height: 130 }}>
+          <img src={getEventCover(event)} alt={event.title} style={{ position: 'absolute', inset: 0, width: '100%', height: '100%', objectFit: 'cover', display: 'block' }} />
+        </div>
+        <div className="flex-1 flex flex-col gap-md">
+          <div className="flex items-center gap-sm flex-wrap">
+            <Badge label={config.label} variant={config.variant} />
+            <Badge label={event.category} variant="default" />
+          </div>
+          <p className="text-label text-text-primary font-semibold">{event.title}</p>
+          <p className="text-label-sm text-text-secondary">{event.date} · {event.time}</p>
+          <p className="text-label-sm text-text-secondary">{event.location}</p>
+          <p className="text-label-sm text-text-secondary">{event.price}</p>
+        </div>
+      </div>
+
+      <div className="grid gap-lg" style={{ gridTemplateColumns: 'repeat(4, 1fr)' }}>
+        {[
+          { label: 'Registered', value: event.registered },
+          { label: 'Capacity', value: event.capacity },
+          { label: 'Spots left', value: Math.max(0, event.capacity - event.registered) },
+          { label: 'Checked in', value: checkedInCount },
+        ].map(({ label, value }) => (
+          <div key={label} className="bg-surface-bg rounded-corner-md p-lg text-center" style={{ border: '1px solid var(--border-primary)' }}>
+            <p className="text-title text-text-primary font-bold" style={{ fontSize: '1.8rem' }}>{value}</p>
+            <p className="text-video-title text-text-secondary mt-xs">{label}</p>
+          </div>
+        ))}
+      </div>
+
+      <div className="bg-surface-bg rounded-corner-lg p-lg" style={{ border: '1px solid var(--border-primary)' }}>
+        <div className="flex items-center justify-between mb-sm">
+          <span className="text-label-sm text-text-secondary">Registration progress</span>
+          <span className="text-label-sm text-text-primary font-semibold">{fillPct}%</span>
+        </div>
+        <div className="h-2.5 rounded-full overflow-hidden" style={{ background: 'var(--border-primary)' }}>
+          <div
+            className="h-full rounded-full transition-all"
+            style={{
+              width: `${fillPct}%`,
+              background: fillPct >= 90 ? 'var(--danger)' : fillPct >= 70 ? 'var(--warning)' : 'var(--success)',
+            }}
+          />
+        </div>
+        <p className="text-video-title text-text-tertiary mt-sm">
+          {event.capacity - event.registered} spots remaining
+        </p>
+      </div>
+    </div>
+  )
+
+  const attendeesContent = (
+    <div className="flex flex-col gap-lg pt-lg">
+      <div className="flex items-center justify-between">
+        <div className="flex items-center gap-sm">
+          <Users size={16} className="text-text-secondary" />
+          <span className="text-label-sm text-text-secondary">{filtered.length} attendees</span>
+        </div>
+        <button className="flex items-center gap-sm text-label-sm text-brand-primary hover:underline">
+          <Download size={14} />
+          Export CSV
+        </button>
+      </div>
+
+      <div className="relative">
+        <Search size={14} className="text-text-tertiary absolute" style={{ left: 12, top: '50%', transform: 'translateY(-50%)' }} />
+        <input
+          value={search}
+          onChange={e => setSearch(e.target.value)}
+          placeholder="Search by name, email, or ticket…"
+          className="w-full rounded-corner-md pl-10 pr-md py-sm text-label-sm text-text-primary"
+          style={{ background: 'var(--surface-bg)', border: '1px solid var(--border-primary)', outline: 'none' }}
+        />
+      </div>
+
+      <div className="flex flex-col gap-xs">
+        {filtered.length === 0 ? (
+          <p className="text-label-sm text-text-secondary text-center py-xl">
+            {search.trim().length > 0 ? 'No attendees match your search.' : 'No attendees yet.'}
+          </p>
+        ) : (
+          filtered.map(att => (
+            <div
+              key={att.id}
+              className="flex items-center gap-lg px-lg py-md rounded-corner-md"
+              style={{ background: 'var(--surface-bg)', border: '1px solid var(--border-primary)' }}
+            >
+              <Avatar type="initial" initials={att.name.split(' ').map(n => n[0]).join('').slice(0, 2)} size="small" shape="circle" />
+              <div className="flex-1 min-w-0">
+                <p className="text-label-sm text-text-primary font-semibold">{att.name}</p>
+                <p className="text-video-title text-text-tertiary">{att.email}</p>
+              </div>
+              <span className="text-video-title text-text-tertiary font-mono flex-shrink-0">{att.ticket}</span>
+              <Badge label={att.checkedIn ? 'Checked in' : 'Not yet'} variant={att.checkedIn ? 'success' : 'default'} />
+            </div>
+          ))
+        )}
+      </div>
+    </div>
+  )
+
+  const statusOptions = [
+    { value: 'open', label: 'Open — accepting registrations' },
+    { value: 'almost-full', label: 'Almost Full — show urgency' },
+    { value: 'full', label: 'Full — block registrations' },
+    { value: 'cancelled', label: 'Cancelled' },
+  ]
+
+  const settingsContent = (
+    <div className="flex flex-col gap-xl pt-lg">
+      <div className="bg-surface-bg rounded-corner-lg p-xl flex flex-col gap-md" style={{ border: '1px solid var(--border-primary)' }}>
+        <h3 className="text-label text-text-primary font-semibold">Event status</h3>
+        <p className="text-label-sm text-text-secondary">
+          Current status: <Badge label={config.label} variant={config.variant} />
+        </p>
+        <div className="flex flex-col gap-sm">
+          {statusOptions.map(opt => (
+            <label key={opt.value} className="flex items-center gap-md cursor-pointer">
+              <input
+                type="radio"
+                name="status"
+                value={opt.value}
+                checked={(newStatus || event.status) === opt.value}
+                onChange={() => handleStatusChange(opt.value)}
+                style={{ accentColor: 'var(--brand-primary)' }}
+              />
+              <span className="text-label-sm text-text-primary">{opt.label}</span>
+            </label>
+          ))}
+        </div>
+      </div>
+
+      <div
+        className="rounded-corner-lg p-xl flex flex-col gap-md"
+        style={{ border: '1px solid var(--danger)', background: 'rgba(220,38,38,0.04)' }}
+      >
+        <div className="flex items-center gap-sm">
+          <AlertTriangle size={16} style={{ color: 'var(--danger)' }} />
+          <h3 className="text-label font-semibold" style={{ color: 'var(--danger)' }}>Danger zone</h3>
+        </div>
+        <p className="text-label-sm text-text-secondary">
+          Permanently delete this event and all its registration data. This cannot be undone.
+        </p>
+        <div>
+          <Button variant="primary" onClick={() => setConfirmDelete(true)}>
+            Delete this event
+          </Button>
+        </div>
+      </div>
+    </div>
+  )
+
+  return (
+    <div className="p-2xl max-w-4xl mx-auto flex flex-col gap-xl animate-fade-up">
+      <div className="flex items-center gap-lg">
+        <button
+          className="flex items-center gap-sm text-text-secondary hover:text-text-primary transition-colors"
+          onClick={() => navigate('/')}
+        >
+          <ArrowLeft size={16} />
+          <span className="text-label-sm">Dashboard</span>
+        </button>
+      </div>
+
+      <div className="flex items-start justify-between">
+        <div>
+          <p className="text-label-sm text-text-secondary mb-xs">Managing event</p>
+          <h1 className="text-title text-text-primary">{event.title}</h1>
+        </div>
+        <Button variant="neutral" onClick={() => navigate(`/org/events/${event.id}/edit`)}>
+          Edit details
+        </Button>
+      </div>
+
+      <Tabs
+        tabs={[
+          { id: 'overview', label: 'Overview', content: overviewContent },
+          { id: 'attendees', label: `Attendees (${event.registered})`, content: attendeesContent },
+          { id: 'settings', label: 'Settings', content: settingsContent },
+        ]}
+        defaultTab="overview"
+      />
+
+      <Modal
+        isOpen={confirmDelete}
+        onClose={() => setConfirmDelete(false)}
+        title="Delete event permanently"
+        size="small"
+        footer={
+          <div className="flex gap-md justify-end">
+            <Button variant="neutral" onClick={() => setConfirmDelete(false)}>Cancel</Button>
+            <Button variant="primary" onClick={handleDelete}>Yes, delete it</Button>
+          </div>
+        }
+      >
+        <p className="text-label-sm text-text-secondary" style={{ lineHeight: 1.6 }}>
+          Deleting <strong className="text-text-primary">{event.title}</strong> will permanently remove it
+          and all {event.registered} registrations. This action cannot be undone.
+        </p>
+      </Modal>
+    </div>
+  )
+}

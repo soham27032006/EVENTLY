@@ -1,0 +1,11 @@
+{
+  "title": "Evently",
+  "description": "This web application offers a beautifully designed platform for project evaluation, featuring a clean layout and intuitive navigation to enhance user engagement.",
+  "robots": {
+    "index": false
+  },
+  "accessibility": {
+    "addBypassLinks": false,
+    "ignoreReducedMotion": false
+  }
+}
