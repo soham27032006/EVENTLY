@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { useNavigate } from 'react-router-dom'
-import { Button, Badge, SearchComponent, AvatarGroup } from '@figma/astraui'
+import { Button, Badge, SearchComponent } from '@figma/astraui'
 import {
   ArrowRight, CalendarDays, Users, TrendingUp, Sparkles,
   MapPin, ChevronRight, Star, Camera,
@@ -11,7 +11,6 @@ import { useAuth } from '../context/AuthContext'
 import { useEvents } from '../context/EventsContext'
 import PhotoModal from '../components/PhotoModal'
 
-const HERO_IMAGE = 'https://images.unsplash.com/photo-1763924121223-9152f8ebccb6?w=1600&q=90'
 
 const STATS = [
   { label: 'Events this month', value: '48', icon: CalendarDays },
@@ -22,11 +21,13 @@ const STATS = [
 
 export default function Landing() {
   const navigate = useNavigate()
-  const { user, logout } = useAuth()
+  const { user } = useAuth()
   const { events } = useEvents()
   const [activeCategory, setActiveCategory] = useState('All')
   const [search, setSearch] = useState('')
   const [photoModal, setPhotoModal] = useState(null)
+
+
 
   const filtered = events.filter((e) => {
     const matchCat = activeCategory === 'All' || e.category === activeCategory
@@ -37,16 +38,28 @@ export default function Landing() {
   return (
     <>
       <section className="relative overflow-hidden" style={{ minHeight: 560 }}>
-        <img
-          src={HERO_IMAGE}
-          alt="University students"
-          className="absolute inset-0 w-full h-full object-cover animate-scale-in"
-        />
-
+        {/* Hero photo. Drop your own file at public/hero-campus.png to override —
+            the Unsplash URL below is only the fallback layer if that 404s.
+            `background-size: cover` + centre keeps it from stretching; give it a
+            file at least 1920px wide so it never has to upscale and go soft. */}
         <div
           className="absolute inset-0"
           style={{
-            background: 'linear-gradient(to right, rgba(10,6,30,0.92) 0%, rgba(18,12,50,0.72) 40%, rgba(30,20,70,0.35) 70%, rgba(0,0,0,0.15) 100%)',
+            backgroundImage: "url('/hero-campus.png')",
+            backgroundSize: 'cover',
+            backgroundPosition: 'center 45%',
+            backgroundRepeat: 'no-repeat',
+            backgroundColor: '#0b0722',
+          }}
+        />
+
+        {/* Scrim: dark on the left where the type sits, clear on the right so the
+            photo still reads. */}
+        <div
+          className="absolute inset-0"
+          style={{
+            background:
+              'linear-gradient(to right, rgba(8,5,24,0.94) 0%, rgba(12,8,34,0.82) 38%, rgba(16,10,44,0.45) 68%, rgba(16,10,44,0.2) 100%)',
           }}
         />
         <div
@@ -71,39 +84,22 @@ export default function Landing() {
           />
         </div>
 
-        <div className="relative z-10 max-w-5xl mx-auto px-2xl py-2xl">
-          <div className="flex items-center justify-between mb-2xl animate-slide-down">
+        {/* Left inset scales with the viewport: tight on phones, comfortable on
+            desktop, so the type never hugs the sidebar edge. */}
+        <div
+          className="relative z-10 py-2xl"
+          style={{ maxWidth: 1180, paddingLeft: 'clamp(24px, 6vw, 96px)', paddingRight: 32 }}
+        >
+          <div className="mb-2xl animate-slide-down">
             <div>
               <span className="text-video-title uppercase tracking-widest" style={{ color: 'rgba(255,255,255,0.5)' }}>
                 Campus Event Platform
               </span>
-              <h1 className="text-title text-white mt-xs">Evently</h1>
-            </div>
-            <div className="flex items-center gap-lg">
-              <AvatarGroup
-                avatars={[
-                  { src: 'https://i.pravatar.cc/40?img=1', alt: 'Student' },
-                  { src: 'https://i.pravatar.cc/40?img=2', alt: 'Student' },
-                  { src: 'https://i.pravatar.cc/40?img=5', alt: 'Student' },
-                  { src: 'https://i.pravatar.cc/40?img=6', alt: 'Student' },
-                ]}
-                maxVisible={3}
-                spacing="overlap"
-                size="sm"
-                showOverflow
-              />
-              <span className="text-label-sm" style={{ color: 'rgba(255,255,255,0.65)' }}>
-                1,240 attending
-              </span>
-              {user && (
-                <Button variant="subtle" size="small" onClick={() => { logout(); navigate('/login') }}>
-                  Sign out
-                </Button>
-              )}
+              <h1 className="text-title text-white mt-xs" style={{ fontWeight: 800, letterSpacing: '-0.01em' }}>Evently</h1>
             </div>
           </div>
 
-          <div className="mb-2xl max-w-2xl">
+          <div className="max-w-2xl">
             <h2
               className="text-white animate-fade-up"
               style={{ fontSize: 'clamp(2.2rem, 5vw, 3.6rem)', fontWeight: 700, lineHeight: 1.12 }}
@@ -129,18 +125,19 @@ export default function Landing() {
                 See featured <ChevronRight size={16} />
               </button>
             </div>
+
+            {user && (
+              <div
+                className="inline-flex items-center gap-md px-lg py-md rounded-corner-full animate-fade-up delay-300 mt-xl"
+                style={{ background: 'rgba(255,255,255,0.1)', border: '1px solid rgba(255,255,255,0.2)' }}
+              >
+                <span className="text-label-sm" style={{ color: 'rgba(255,255,255,0.8)' }}>
+                  Welcome back, <strong style={{ color: 'white' }}>{user.name.split(' ')[0]}</strong>
+                </span>
+              </div>
+            )}
           </div>
 
-          {user && (
-            <div
-              className="inline-flex items-center gap-md px-lg py-md rounded-corner-full animate-fade-up delay-300"
-              style={{ background: 'rgba(255,255,255,0.1)', border: '1px solid rgba(255,255,255,0.2)' }}
-            >
-              <span className="text-label-sm" style={{ color: 'rgba(255,255,255,0.8)' }}>
-                Welcome back, <strong style={{ color: 'white' }}>{user.name.split(' ')[0]}</strong>
-              </span>
-            </div>
-          )}
         </div>
       </section>
 
@@ -171,6 +168,8 @@ export default function Landing() {
         <div className="flex flex-col gap-lg mb-xl animate-fade-up delay-100">
           <SearchComponent
             value={search}
+            name="search"
+            aria-label="Search events"
             placeholder="Search events…"
             onChange={setSearch}
             onSearch={setSearch}
@@ -190,7 +189,7 @@ export default function Landing() {
             <p className="text-label-sm text-text-secondary">No events match your search.</p>
           </div>
         ) : (
-          <div className="grid grid-cols-2 gap-xl">
+          <div className="grid gap-xl" style={{ gridTemplateColumns: 'repeat(auto-fill, minmax(320px, 1fr))' }}>
             {filtered.map((event, i) => {
               const sc = statusConfig[event.status]
               const pct = Math.round((event.registered / event.capacity) * 100)
@@ -199,7 +198,7 @@ export default function Landing() {
                   key={event.id}
                   className={`bg-surface-bg rounded-corner-lg overflow-hidden border border-border-primary card-lift animate-fade-up delay-${Math.min(i * 100, 400)}`}
                 >
-                  <div className="relative overflow-hidden" style={{ height: 180 }}>
+                  <div className="relative overflow-hidden" style={{ aspectRatio: '16/9' }}>
                     <img
                       src={getEventCover(event)}
                       alt={event.title}
@@ -211,7 +210,7 @@ export default function Landing() {
                       aria-label="View photos"
                       style={{ opacity: 1 }}
                     >
-                      <Camera size={13} className="text-text-secondary" />
+                      <Camera size={13} style={{ color: '#1f2937' }} />
                     </button>
                   </div>
 

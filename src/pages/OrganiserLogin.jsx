@@ -1,19 +1,30 @@
 import { useState } from 'react'
 import { useNavigate } from 'react-router-dom'
-import { Button, InputField } from '@figma/astraui'
-import { ArrowRight, ArrowLeft, CalendarPlus, BarChart2, Users, CheckSquare } from 'lucide-react'
+import { Button, Checkbox } from '@figma/astraui'
+import { InputField } from '../components/fields'
+import {
+  ArrowRight, ArrowLeft, CalendarPlus, BarChart2, Users, ScanLine, GraduationCap, User, Mail,
+} from 'lucide-react'
 import { useAuth, getSavedEmail } from '../context/AuthContext'
 
 function validateEmail(email) {
   return /^[^\s@]+@[^\s@]+\.edu\.in$/i.test(email)
 }
 
+const PERKS = [
+  { icon: CalendarPlus, text: 'Create & publish events instantly' },
+  { icon: Users,        text: 'View and manage attendee lists' },
+  { icon: ScanLine,     text: 'Scan QR codes at the gate' },
+  { icon: BarChart2,    text: 'See feedback & analytics' },
+]
+
 export default function OrganiserLogin() {
   const navigate = useNavigate()
   const { login } = useAuth()
+  const saved = getSavedEmail()
   const [name, setName] = useState('')
   const [club, setClub] = useState('')
-  const [email, setEmail] = useState(getSavedEmail)
+  const [email, setEmail] = useState(saved)
   const [errors, setErrors] = useState({})
 
   const handleSubmit = (e) => {
@@ -22,65 +33,104 @@ export default function OrganiserLogin() {
     if (!name.trim()) errs.name = 'Please enter your full name.'
     if (!validateEmail(email)) errs.email = 'Enter a valid .edu.in email (e.g. you@college.edu.in)'
     if (Object.keys(errs).length) { setErrors(errs); return }
-    login({ name: name.trim(), email: email.trim().toLowerCase(), role: 'organiser', club: club.trim() || undefined })
+    login({
+      name: name.trim(),
+      email: email.trim().toLowerCase(),
+      role: 'organiser',
+      club: club.trim() || undefined,
+    })
     navigate('/')
   }
 
   return (
-    <div className="min-h-screen flex" style={{ background: 'var(--brand-tertiary)' }}>
+    // min-h-screen, not h-screen: on short viewports the card is taller than
+    // the window, and clipping it hides the submit button.
+    <div className="login-backdrop login-backdrop-teal min-h-screen flex">
       <div
-        className="hidden lg:flex flex-col justify-between p-2xl"
-        style={{
-          width: 420, flexShrink: 0,
-          background: 'linear-gradient(160deg, #0f2027 0%, #203a43 50%, #2c5364 100%)',
-        }}
+        className="hidden lg:block relative overflow-hidden"
+        style={{ flex: 'none', width: '52%', height: '100vh', position: 'sticky', top: 0 }}
       >
-        <div className="relative flex-1 flex flex-col justify-center overflow-hidden">
-          <div
-            className="orb-1 absolute rounded-full"
-            style={{ width: 280, height: 280, top: 40, right: -60, background: 'radial-gradient(circle, rgba(44,83,100,0.7) 0%, transparent 70%)' }}
-          />
-          <div
-            className="orb-3 absolute rounded-full"
-            style={{ width: 160, height: 160, bottom: 100, left: 20, background: 'radial-gradient(circle, rgba(32,58,67,0.8) 0%, transparent 70%)' }}
-          />
-          <div className="relative z-10 flex flex-col gap-2xl animate-fade-up">
-            <div
-              className="rounded-corner-md p-lg w-fit"
-              style={{ background: 'rgba(255,255,255,0.1)', border: '1px solid rgba(255,255,255,0.2)' }}
+        <img
+          src="/organiser-side.png"
+          alt="Campus building at night"
+          className="w-full h-full object-cover"
+          style={{ objectPosition: 'center 80%' }}
+        />
+        <div
+          className="absolute inset-0"
+          style={{
+            background:
+              'linear-gradient(105deg, rgba(3,14,20,0.9) 0%, rgba(3,14,20,0.78) 42%, rgba(3,14,20,0.42) 75%, rgba(3,14,20,0.55) 100%)',
+          }}
+        />
+        <div className="absolute inset-0 flex flex-col justify-between p-3xl">
+          <div className="flex items-center gap-md">
+            <GraduationCap size={34} style={{ color: 'var(--org-accent)' }} />
+            <span style={{ fontSize: '1.9rem', fontWeight: 800, letterSpacing: '-0.01em', color: 'white' }}>
+              Evently
+            </span>
+          </div>
+
+          <div style={{ maxWidth: 460 }}>
+            <p
+              className="uppercase tracking-widest mb-md"
+              style={{ color: 'rgba(255,255,255,0.6)', fontSize: '0.8rem', fontWeight: 600 }}
             >
-              <CalendarPlus size={32} style={{ color: 'white' }} />
-            </div>
-            <div>
-              <h2 style={{ fontSize: '2rem', fontWeight: 700, lineHeight: 1.2, color: 'white' }}>
-                Organise events<br />that matter.
-              </h2>
-              <p className="text-label-sm mt-lg" style={{ color: 'rgba(255,255,255,0.6)', lineHeight: 1.7 }}>
-                Create events, publish to students, manage registrations, and check in attendees.
-              </p>
-            </div>
-            <div className="flex flex-col gap-lg">
-              {[
-                { icon: CalendarPlus, text: 'Create & publish events instantly' },
-                { icon: Users,        text: 'View and manage attendee lists' },
-                { icon: CheckSquare,  text: 'Scan QR codes at the gate' },
-                { icon: BarChart2,    text: 'See feedback & analytics' },
-              ].map(({ icon: Icon, text }) => (
+              Campus Event Platform
+            </p>
+            <h1 style={{ fontSize: '2.6rem', fontWeight: 700, lineHeight: 1.12, color: 'white' }}>
+              Organise events<br />
+              that <span style={{ color: 'var(--org-accent)' }}>matter.</span>
+            </h1>
+            <p
+              className="mt-lg"
+              style={{ color: 'rgba(255,255,255,0.78)', fontSize: '1.05rem', lineHeight: 1.6, maxWidth: 380 }}
+            >
+              Create events, publish to students, manage registrations, and check in attendees — all in one place.
+            </p>
+
+            <div className="flex flex-col gap-md mt-xl">
+              {PERKS.map(({ icon: Icon, text }) => (
                 <div key={text} className="flex items-center gap-lg">
-                  <Icon size={15} style={{ color: 'rgba(255,255,255,0.65)', flexShrink: 0 }} />
-                  <span className="text-label-sm" style={{ color: 'rgba(255,255,255,0.65)' }}>{text}</span>
+                  <span
+                    className="flex items-center justify-center rounded-corner-md flex-shrink-0"
+                    style={{
+                      width: 36, height: 36,
+                      background: 'rgba(46,230,197,0.14)',
+                      border: '1px solid rgba(46,230,197,0.3)',
+                    }}
+                  >
+                    <Icon size={16} style={{ color: 'var(--org-accent)' }} />
+                  </span>
+                  <span style={{ color: 'rgba(255,255,255,0.85)', fontSize: '0.95rem' }}>{text}</span>
                 </div>
               ))}
             </div>
+
+          </div>
+
+          <div className="flex items-center gap-md">
+            <span style={{ width: 2, height: 14, background: 'var(--org-accent)' }} />
+            <p
+              className="uppercase tracking-widest"
+              style={{ color: 'rgba(255,255,255,0.45)', fontSize: '0.7rem', fontWeight: 600 }}
+            >
+              Empowering campus experiences
+            </p>
           </div>
         </div>
-        <p className="text-video-title" style={{ color: 'rgba(255,255,255,0.3)' }}>
-          Evently · Campus Event Platform
-        </p>
       </div>
 
-      <div className="flex-1 flex items-center justify-center p-2xl">
-        <div className="w-full max-w-md flex flex-col gap-xl">
+      <div className="flex-1 flex items-center justify-center p-2xl relative">
+        <span className="signin-glow signin-glow-teal" style={{ maxWidth: 720, margin: 'auto' }} />
+        <div
+          className="signin-card signin-card-teal w-full rounded-corner-lg flex flex-col gap-lg animate-fade-up"
+          style={{
+            maxWidth: 500,
+            background: 'rgba(255,255,255,0.03)',
+            border: '1px solid var(--border-primary)',
+          }}
+        >
           <button
             className="flex items-center gap-sm text-text-secondary hover:text-text-primary transition-colors w-fit"
             onClick={() => navigate('/login')}
@@ -89,24 +139,27 @@ export default function OrganiserLogin() {
             <span className="text-label-sm">Back</span>
           </button>
 
-          <div className="animate-fade-up">
-            <div className="rounded-corner-md p-md w-fit mb-lg" style={{ background: 'var(--brand-tertiary)' }}>
-              <CalendarPlus size={22} className="text-brand-primary" />
+          <div>
+            <div
+              className="rounded-corner-md p-md w-fit mb-lg"
+              style={{ background: 'rgba(46,230,197,0.12)', border: '1px solid rgba(46,230,197,0.28)' }}
+            >
+              <CalendarPlus size={30} style={{ color: 'var(--org-accent)' }} />
             </div>
-            <h1 className="text-title text-text-primary">Organiser sign in</h1>
-            <p className="text-label-sm text-text-secondary mt-xs">
+            <h1 className="text-text-primary" style={{ fontSize: '2rem', fontWeight: 700, lineHeight: 1.2 }}>
+              Organiser sign in
+            </h1>
+            <p className="text-text-secondary mt-sm" style={{ fontSize: '1rem', lineHeight: 1.6 }}>
               Use your university <strong>.edu.in</strong> email. Organisers can create and manage events.
               Your email will be remembered for next time.
             </p>
           </div>
 
-          <form
-            onSubmit={handleSubmit}
-            className="bg-surface-bg rounded-corner-lg p-xl flex flex-col gap-lg animate-fade-up delay-100"
-          >
+          <form onSubmit={handleSubmit} className="flex flex-col gap-lg">
             <InputField
               label="Full name"
               placeholder="e.g. Ahmed Khan"
+              prefix={<User size={15} />}
               value={name}
               onChange={(v) => { setName(v); setErrors((p) => ({ ...p, name: '' })) }}
             />
@@ -115,6 +168,7 @@ export default function OrganiserLogin() {
             <InputField
               label="Club / Society name (optional)"
               placeholder="e.g. CS & Engineering Club"
+              prefix={<Users size={15} />}
               value={club}
               onChange={setClub}
             />
@@ -122,15 +176,18 @@ export default function OrganiserLogin() {
             <InputField
               label="University email"
               placeholder="you@college.edu.in"
+              prefix={<Mail size={15} />}
               value={email}
               onChange={(v) => { setEmail(v); setErrors((p) => ({ ...p, email: '' })) }}
             />
             {errors.email && <p className="text-label-sm text-danger -mt-md">{errors.email}</p>}
 
-            {getSavedEmail() && getSavedEmail() === email && (
-              <p className="text-video-title text-text-tertiary -mt-md">
-                ✓ Using your saved email address
-              </p>
+            {saved && (
+              <Checkbox
+                label="Using your saved email address"
+                defaultChecked
+                onChange={(on) => setEmail(on ? saved : '')}
+              />
             )}
 
             <Button variant="primary" iconEnd={<ArrowRight size={16} />}>
@@ -138,9 +195,13 @@ export default function OrganiserLogin() {
             </Button>
           </form>
 
-          <p className="text-video-title text-text-tertiary text-center animate-fade-up delay-200">
+          <p className="text-video-title text-text-tertiary text-center">
             Are you a student?{' '}
-            <button className="text-brand-primary hover:underline" onClick={() => navigate('/login/student')}>
+            <button
+              className="hover:underline"
+              style={{ color: 'var(--org-accent)' }}
+              onClick={() => navigate('/login/student')}
+            >
               Sign in here
             </button>
           </p>

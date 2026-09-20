@@ -50,6 +50,8 @@ export default function Events() {
           <div className="flex-1">
             <SearchComponent
               value={search}
+              name="search"
+              aria-label="Search events"
               placeholder="Search events…"
               onChange={setSearch}
               onSearch={setSearch}
@@ -91,7 +93,7 @@ export default function Events() {
           </Button>
         </div>
       ) : (
-        <div className="grid grid-cols-2 gap-xl">
+        <div className="grid gap-xl" style={{ gridTemplateColumns: 'repeat(auto-fill, minmax(320px, 1fr))' }}>
           {filtered.map((event, i) => {
             const sc = statusConfig[event.status] ?? statusConfig.open
             const pct = event.capacity > 0 ? Math.round((event.registered / event.capacity) * 100) : 0
@@ -101,7 +103,7 @@ export default function Events() {
                 key={event.id}
                 className={`bg-surface-bg rounded-corner-lg overflow-hidden border border-border-primary card-lift animate-fade-up delay-${Math.min(i * 100, 400)}`}
               >
-                <div className="relative overflow-hidden" style={{ height: 180 }}>
+                <div className="relative overflow-hidden" style={{ aspectRatio: '16/9' }}>
                   <img
                     src={getEventCover(event)}
                     alt={event.title}
@@ -113,7 +115,7 @@ export default function Events() {
                       onClick={() => setPhotoModal({ event, idx: 0 })}
                       aria-label="View photos"
                     >
-                      <Camera size={13} className="text-text-secondary" />
+                      <Camera size={13} style={{ color: '#1f2937' }} />
                     </button>
                   )}
                 </div>

@@ -137,6 +137,8 @@ export default function OrgManageEvent() {
         <input
           value={search}
           onChange={e => setSearch(e.target.value)}
+          name="attendeeSearch"
+          aria-label="Search attendees"
           placeholder="Search by name, email, or ticket…"
           className="w-full rounded-corner-md pl-10 pr-md py-sm text-label-sm text-text-primary"
           style={{ background: 'var(--surface-bg)', border: '1px solid var(--border-primary)', outline: 'none' }}
@@ -180,9 +182,9 @@ export default function OrgManageEvent() {
     <div className="flex flex-col gap-xl pt-lg">
       <div className="bg-surface-bg rounded-corner-lg p-xl flex flex-col gap-md" style={{ border: '1px solid var(--border-primary)' }}>
         <h3 className="text-label text-text-primary font-semibold">Event status</h3>
-        <p className="text-label-sm text-text-secondary">
+        <div className="flex items-center gap-sm text-label-sm text-text-secondary">
           Current status: <Badge label={config.label} variant={config.variant} />
-        </p>
+        </div>
         <div className="flex flex-col gap-sm">
           {statusOptions.map(opt => (
             <label key={opt.value} className="flex items-center gap-md cursor-pointer">

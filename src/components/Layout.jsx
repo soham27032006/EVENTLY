@@ -68,7 +68,7 @@ export default function Layout({ children }) {
           <div className="relative flex flex-col items-center gap-sm" ref={profileRef}>
             {showProfile && (
               <div
-                className="absolute bottom-full mb-sm left-1/2 -translate-x-1/2 rounded-corner-lg shadow-lg z-50 overflow-hidden animate-fade-up"
+                className="absolute bottom-full mb-sm left-0 rounded-corner-lg shadow-lg z-50 overflow-hidden animate-fade-up"
                 style={{
                   background: 'var(--surface-bg)',
                   border: '1px solid var(--border-primary)',

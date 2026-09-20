@@ -112,7 +112,9 @@ export default function OrgDashboard() {
                   className="bg-surface-bg rounded-corner-lg overflow-hidden flex"
                   style={{ border: '1px solid var(--border-primary)' }}
                 >
-                  <div className="flex-shrink-0 relative overflow-hidden" style={{ width: 120, height: 90 }}>
+                  {/* no fixed height: the thumb stretches to the row height so it
+                      never leaves a gap under the image */}
+                  <div className="flex-shrink-0 relative overflow-hidden self-stretch" style={{ width: 120, minHeight: 90 }}>
                     <img
                       src={getEventCover(event)}
                       alt={event.title}

@@ -127,7 +127,7 @@ export const EVENTS = [
     longDescription: 'A warm, supportive open mic for performers of all kinds. Sign-up slots available on arrival. Audience always welcome.',
     coverPhoto: 'https://images.unsplash.com/photo-1507838153414-b4b713384a76?w=1200&q=85',
     photos: [
-      'https://images.unsplash.com/photo-1598387993441-a364f854cfcd?w=800&q=80',
+      'https://images.unsplash.com/photo-1493225457124-a3eb161ffa5f?w=800&q=80',
       'https://images.unsplash.com/photo-1568702846914-96b305d2aaeb?w=800&q=80',
     ],
     price: 'Free',

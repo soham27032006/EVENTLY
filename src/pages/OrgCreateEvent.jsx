@@ -1,6 +1,7 @@
-import { useState } from 'react'
+import { useState, useId } from 'react'
 import { useNavigate, useParams } from 'react-router-dom'
-import { Button, InputField, TextareaField, Badge } from '@figma/astraui'
+import { Button, Badge } from '@figma/astraui'
+import { InputField, TextareaField } from '../components/fields'
 import { ArrowLeft, ChevronDown, CalendarDays, Save, ImagePlus, X } from 'lucide-react'
 import { useAuth } from '../context/AuthContext'
 import { useEvents } from '../context/EventsContext'
@@ -17,11 +18,14 @@ const CATEGORY_COVERS = {
 }
 
 function NativeSelect({ label, value, options, onChange }) {
+  const id = useId()
   return (
     <div className="flex flex-col gap-xs">
-      <label className="text-label-sm text-text-primary font-medium">{label}</label>
+      <label htmlFor={id} className="text-label-sm text-text-primary font-medium">{label}</label>
       <div className="relative">
         <select
+          id={id}
+          name={id}
           value={value}
           onChange={e => onChange(e.target.value)}
           className="w-full rounded-corner-md px-md py-sm pr-10 text-label-sm text-text-primary appearance-none"
@@ -224,7 +228,7 @@ export default function OrgCreateEvent() {
           />
 
           <div className="flex flex-col gap-xs">
-            <label className="text-label-sm text-text-primary font-medium">Cover image</label>
+            <span className="text-label-sm text-text-primary font-medium">Cover image</span>
             {coverImage ? (
               <div className="relative rounded-corner-md overflow-hidden" style={{ border: '1px solid var(--border-primary)' }}>
                 <img src={coverImage} alt="Cover preview" className="w-full object-cover block" style={{ aspectRatio: '16/9' }} />
@@ -246,7 +250,14 @@ export default function OrgCreateEvent() {
                 <ImagePlus size={20} className="text-brand-primary" />
                 <span className="text-label-sm">Upload cover image from file</span>
                 <span className="text-video-title text-text-tertiary">PNG or JPG · optional (category image used if empty)</span>
-                <input type="file" accept="image/*" className="hidden" onChange={handleImageFile} />
+                <input
+                  type="file"
+                  accept="image/*"
+                  name="coverImage"
+                  aria-label="Upload cover image"
+                  className="hidden"
+                  onChange={handleImageFile}
+                />
               </label>
             )}
             {errors.cover && <p className="text-video-title text-danger">{errors.cover}</p>}

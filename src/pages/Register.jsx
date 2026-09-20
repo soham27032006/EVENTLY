@@ -1,6 +1,7 @@
-import { useState } from 'react'
+import { useState, useId } from 'react'
 import { useParams, useNavigate } from 'react-router-dom'
-import { Button, InputField, Checkbox, Badge, ButtonGroup } from '@figma/astraui'
+import { Button, Checkbox, Badge, ButtonGroup } from '@figma/astraui'
+import { InputField } from '../components/fields'
 import { ArrowLeft, ArrowRight, CalendarDays, MapPin, CheckCircle2, ChevronDown } from 'lucide-react'
 import { statusConfig } from '../data/events'
 import { getEventCover } from '../utils/eventCover'
@@ -14,11 +15,14 @@ function generateCode() {
 }
 
 function NativeSelect({ label, value, onChange, options, placeholder }) {
+  const id = useId()
   return (
     <div className="flex flex-col gap-sm">
-      <label className="text-label-sm text-text-primary font-semibold">{label}</label>
+      <label htmlFor={id} className="text-label-sm text-text-primary font-semibold">{label}</label>
       <div className="relative">
         <select
+          id={id}
+          name={id}
           value={value}
           onChange={(e) => onChange(e.target.value)}
           className="w-full appearance-none rounded-corner-md border border-border-primary text-label-sm text-text-primary bg-input-bg px-lg py-md pr-2xl focus:outline-none focus:border-border-selected transition-colors cursor-pointer"
@@ -143,6 +147,9 @@ export default function Register() {
                 <h2 className="text-label text-text-primary font-semibold">Your details</h2>
                 <InputField
                   label="Full name"
+                  id="fullName"
+                  name="fullName"
+                  autoComplete="name"
                   placeholder="e.g. Sarah Ahmed"
                   value={name}
                   onChange={(v) => { setName(v); setErrors((p) => ({ ...p, name: '' })) }}
@@ -151,6 +158,10 @@ export default function Register() {
 
                 <InputField
                   label="University email"
+                  id="email"
+                  name="email"
+                  type="email"
+                  autoComplete="email"
                   placeholder="you@university.edu.in"
                   value={email}
                   onChange={(v) => { setEmail(v); setErrors((p) => ({ ...p, email: '' })) }}

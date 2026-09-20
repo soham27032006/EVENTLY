@@ -1,18 +1,28 @@
 import { useState } from 'react'
 import { useNavigate } from 'react-router-dom'
-import { Button, InputField } from '@figma/astraui'
-import { ArrowRight, GraduationCap, ArrowLeft, BookOpen, Users, Star } from 'lucide-react'
+import { Button, Checkbox } from '@figma/astraui'
+import { InputField } from '../components/fields'
+import {
+  ArrowRight, ArrowLeft, GraduationCap, Search, Star, Users, User, Mail,
+} from 'lucide-react'
 import { useAuth, getSavedEmail } from '../context/AuthContext'
 
 function validateEmail(email) {
   return /^[^\s@]+@[^\s@]+\.edu\.in$/i.test(email)
 }
 
+const PERKS = [
+  { icon: Search, text: 'Discover events by category' },
+  { icon: Star,   text: 'Get a QR ticket in seconds' },
+  { icon: Users,  text: 'See who else is attending' },
+]
+
 export default function StudentLogin() {
   const navigate = useNavigate()
   const { login } = useAuth()
+  const saved = getSavedEmail()
   const [name, setName] = useState('')
-  const [email, setEmail] = useState(getSavedEmail)
+  const [email, setEmail] = useState(saved)
   const [errors, setErrors] = useState({})
 
   const handleSubmit = (e) => {
@@ -26,59 +36,93 @@ export default function StudentLogin() {
   }
 
   return (
-    <div className="min-h-screen flex" style={{ background: 'var(--brand-tertiary)' }}>
+    // h-screen so the photo panel is exactly one viewport tall and the crop we
+    // pick is the crop the user sees.
+    <div className="login-backdrop h-screen overflow-hidden flex">
       <div
-        className="hidden lg:flex flex-col justify-between p-2xl"
-        style={{
-          width: 420, flexShrink: 0,
-          background: 'linear-gradient(160deg, #1e1440 0%, #3b2f7a 60%, #5250f3 100%)',
-        }}
+        className="hidden lg:block relative overflow-hidden"
+        style={{ flex: 'none', width: '52%', height: '100%' }}
       >
-        <div className="relative flex-1 flex flex-col justify-center overflow-hidden">
-          <div
-            className="orb-1 absolute rounded-full"
-            style={{ width: 260, height: 260, top: 60, right: -80, background: 'radial-gradient(circle, rgba(130,110,255,0.4) 0%, transparent 70%)' }}
-          />
-          <div
-            className="orb-2 absolute rounded-full"
-            style={{ width: 180, height: 180, bottom: 120, left: -40, background: 'radial-gradient(circle, rgba(82,80,243,0.5) 0%, transparent 70%)' }}
-          />
-          <div className="relative z-10 flex flex-col gap-2xl animate-fade-up">
-            <div
-              className="rounded-corner-md p-lg w-fit"
-              style={{ background: 'rgba(255,255,255,0.12)', border: '1px solid rgba(255,255,255,0.2)' }}
+        <img
+          src="/login-side.png"
+          alt="Students on campus at dusk"
+          className="w-full h-full object-cover"
+          style={{ objectPosition: 'center 80%' }}
+        />
+        <div
+          className="absolute inset-0"
+          style={{
+            background:
+              'linear-gradient(to bottom, rgba(8,5,20,0.82) 0%, rgba(8,5,20,0.5) 45%, rgba(8,5,20,0.2) 72%, rgba(8,5,20,0.45) 100%)',
+          }}
+        />
+        <div className="absolute inset-0 flex flex-col justify-between p-3xl">
+          <div className="flex items-center gap-md">
+            <GraduationCap size={34} style={{ color: '#a99cff' }} />
+            <span style={{ fontSize: '1.9rem', fontWeight: 800, letterSpacing: '-0.01em', color: 'white' }}>
+              Evently
+            </span>
+          </div>
+
+          <div style={{ maxWidth: 460 }}>
+            <p
+              className="uppercase tracking-widest mb-md"
+              style={{ color: 'rgba(255,255,255,0.6)', fontSize: '0.8rem', fontWeight: 600 }}
             >
-              <GraduationCap size={32} style={{ color: 'white' }} />
-            </div>
-            <div>
-              <h2 style={{ fontSize: '2rem', fontWeight: 700, lineHeight: 1.2, color: 'white' }}>
-                Your campus,<br />your events.
-              </h2>
-              <p className="text-label-sm mt-lg" style={{ color: 'rgba(255,255,255,0.65)', lineHeight: 1.7 }}>
-                Browse events, register instantly, and carry your QR ticket everywhere.
-              </p>
-            </div>
-            <div className="flex flex-col gap-lg">
-              {[
-                { icon: BookOpen, text: 'Discover events by category' },
-                { icon: Star,     text: 'Get a QR ticket in seconds' },
-                { icon: Users,    text: 'See who else is attending' },
-              ].map(({ icon: Icon, text }) => (
+              Campus Event Platform
+            </p>
+            <h1 style={{ fontSize: '2.9rem', fontWeight: 700, lineHeight: 1.12, color: 'white' }}>
+              Your campus,<br />
+              <span style={{ color: '#a99cff' }}>your events.</span>
+            </h1>
+            <p
+              className="mt-lg"
+              style={{ color: 'rgba(255,255,255,0.78)', fontSize: '1.05rem', lineHeight: 1.6, maxWidth: 360 }}
+            >
+              Browse events, register instantly, and carry your QR ticket everywhere.
+            </p>
+
+            <div className="flex flex-col gap-lg mt-2xl">
+              {PERKS.map(({ icon: Icon, text }) => (
                 <div key={text} className="flex items-center gap-lg">
-                  <Icon size={16} style={{ color: 'rgba(255,255,255,0.7)', flexShrink: 0 }} />
-                  <span className="text-label-sm" style={{ color: 'rgba(255,255,255,0.7)' }}>{text}</span>
+                  <span
+                    className="flex items-center justify-center rounded-full flex-shrink-0"
+                    style={{
+                      width: 36, height: 36,
+                      background: 'rgba(255,255,255,0.12)',
+                      border: '1px solid rgba(255,255,255,0.2)',
+                    }}
+                  >
+                    <Icon size={16} style={{ color: 'white' }} />
+                  </span>
+                  <span style={{ color: 'rgba(255,255,255,0.85)', fontSize: '0.95rem' }}>{text}</span>
                 </div>
               ))}
             </div>
           </div>
+
+          <div className="flex items-center gap-md">
+            <span style={{ width: 2, height: 14, background: 'rgba(169,156,255,0.8)' }} />
+            <p
+              className="uppercase tracking-widest"
+              style={{ color: 'rgba(255,255,255,0.45)', fontSize: '0.7rem', fontWeight: 600 }}
+            >
+              A brighter campus together
+            </p>
+          </div>
         </div>
-        <p className="text-video-title" style={{ color: 'rgba(255,255,255,0.3)' }}>
-          Evently · Campus Event Platform
-        </p>
       </div>
 
-      <div className="flex-1 flex items-center justify-center p-2xl">
-        <div className="w-full max-w-md flex flex-col gap-xl">
+      <div className="flex-1 flex items-center justify-center p-2xl overflow-y-auto relative">
+        <span className="signin-glow" style={{ maxWidth: 720, margin: 'auto' }} />
+        <div
+          className="signin-card w-full rounded-corner-lg flex flex-col gap-lg animate-fade-up"
+          style={{
+            maxWidth: 500,
+            background: 'rgba(255,255,255,0.03)',
+            border: '1px solid var(--border-primary)',
+          }}
+        >
           <button
             className="flex items-center gap-sm text-text-secondary hover:text-text-primary transition-colors w-fit"
             onClick={() => navigate('/login')}
@@ -87,23 +131,23 @@ export default function StudentLogin() {
             <span className="text-label-sm">Back</span>
           </button>
 
-          <div className="animate-fade-up">
+          <div>
             <div className="rounded-corner-md p-md w-fit mb-lg" style={{ background: 'var(--brand-tertiary)' }}>
-              <GraduationCap size={22} className="text-brand-primary" />
+              <GraduationCap size={30} className="text-brand-primary" />
             </div>
-            <h1 className="text-title text-text-primary">Student sign in</h1>
-            <p className="text-label-sm text-text-secondary mt-xs">
+            <h1 className="text-text-primary" style={{ fontSize: '2rem', fontWeight: 700, lineHeight: 1.2 }}>
+              Student sign in
+            </h1>
+            <p className="text-text-secondary mt-sm" style={{ fontSize: '1rem', lineHeight: 1.6 }}>
               Use your university <strong>.edu.in</strong> email. Your email will be remembered for next time.
             </p>
           </div>
 
-          <form
-            onSubmit={handleSubmit}
-            className="bg-surface-bg rounded-corner-lg p-xl flex flex-col gap-lg animate-fade-up delay-100"
-          >
+          <form onSubmit={handleSubmit} className="flex flex-col gap-lg">
             <InputField
               label="Full name"
               placeholder="e.g. Sara Mehta"
+              prefix={<User size={15} />}
               value={name}
               onChange={(v) => { setName(v); setErrors((p) => ({ ...p, name: '' })) }}
             />
@@ -112,15 +156,18 @@ export default function StudentLogin() {
             <InputField
               label="University email"
               placeholder="you@college.edu.in"
+              prefix={<Mail size={15} />}
               value={email}
               onChange={(v) => { setEmail(v); setErrors((p) => ({ ...p, email: '' })) }}
             />
             {errors.email && <p className="text-label-sm text-danger -mt-md">{errors.email}</p>}
 
-            {getSavedEmail() && getSavedEmail() === email && (
-              <p className="text-video-title text-text-tertiary -mt-md">
-                ✓ Using your saved email address
-              </p>
+            {saved && (
+              <Checkbox
+                label="Using your saved email address"
+                defaultChecked
+                onChange={(on) => setEmail(on ? saved : '')}
+              />
             )}
 
             <Button variant="primary" iconEnd={<ArrowRight size={16} />}>
@@ -128,7 +175,7 @@ export default function StudentLogin() {
             </Button>
           </form>
 
-          <p className="text-video-title text-text-tertiary text-center animate-fade-up delay-200">
+          <p className="text-video-title text-text-tertiary text-center">
             Are you an event organiser?{' '}
             <button className="text-brand-primary hover:underline" onClick={() => navigate('/login/organiser')}>
               Sign in here

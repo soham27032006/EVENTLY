@@ -39,10 +39,15 @@
   100% { background-position:  200% 0; }
 }
 
-.animate-fade-up   { animation: fadeUp   0.55s cubic-bezier(.22,1,.36,1) both; }
-.animate-fade-in   { animation: fadeIn   0.45s ease both; }
-.animate-scale-in  { animation: scaleIn  0.35s cubic-bezier(.22,1,.36,1) both; }
-.animate-slide-down { animation: slideDown 0.4s cubic-bezier(.22,1,.36,1) both; }
+/* fill-mode is `backwards`, not `both`, on purpose: `both` keeps the final
+   keyframe's transform applied forever, which makes the element a containing
+   block for position:fixed children — that broke modal centering inside
+   animated page wrappers. `backwards` still hides the element during the
+   delay but drops the transform once the animation ends. */
+.animate-fade-up   { animation: fadeUp   0.55s cubic-bezier(.22,1,.36,1) backwards; }
+.animate-fade-in   { animation: fadeIn   0.45s ease backwards; }
+.animate-scale-in  { animation: scaleIn  0.35s cubic-bezier(.22,1,.36,1) backwards; }
+.animate-slide-down { animation: slideDown 0.4s cubic-bezier(.22,1,.36,1) backwards; }
 .animate-pulse-soft { animation: pulse-soft 3s ease-in-out infinite; }
 
 .delay-100 { animation-delay: 0.10s; }
@@ -170,3 +175,96 @@ select:focus {
 ::-webkit-scrollbar { width: 5px; }
 ::-webkit-scrollbar-track { background: transparent; }
 ::-webkit-scrollbar-thumb { background: var(--border-primary); border-radius: 99px; }
+
+/* ── Sign-in card (scaled-up auth panel) ───────────────────────
+   The kit's InputField/Button sizing is baked in, so the scale-up
+   lives here as descendant rules instead of new components. */
+.signin-card {
+  position: relative;
+  z-index: 1;
+  padding: var(--spacing-2xl, 32px);
+}
+/* Faint accent glow behind the card */
+/* inset:0, not negative: a negative inset overflows the page box and adds
+   phantom scrollbars on both axes. */
+.signin-glow {
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  pointer-events: none;
+  border-radius: 50%;
+  background: radial-gradient(circle, var(--brand-primary, #5250f3) 0%, transparent 68%);
+  opacity: 0.14;
+  filter: blur(40px);
+}
+.signin-card label {
+  font-size: 0.95rem;
+  margin-bottom: var(--spacing-xs, 4px);
+}
+.signin-card input[type='text'],
+.signin-card input[type='email'],
+.signin-card input:not([type]) {
+  font-size: 1rem;
+}
+/* Field shell: taller, visible subtle border, wider icon-to-text gap */
+.signin-card .bg-bg-subtle {
+  padding: var(--spacing-md, 12px) var(--spacing-lg, 16px);
+  gap: var(--spacing-md, 12px);
+  border: 1px solid var(--border-primary);
+}
+/* Submit button scales with the card; pill radius stays from the kit */
+.signin-card form > button {
+  height: auto;
+  padding: var(--spacing-md, 12px) var(--spacing-xl, 20px);
+  font-size: 1.05rem;
+}
+
+/* ── Auth page backdrop ────────────────────────────────────────
+   Blurred indigo blobs on near-black. Done with gradients instead
+   of a bitmap: same look, no asset to download or scale. */
+.login-backdrop {
+  background-color: var(--brand-tertiary);
+  background-image:
+    radial-gradient(circle at 12% 88%, rgba(88, 70, 255, 0.55) 0%, transparent 34%),
+    radial-gradient(circle at 92% 62%, rgba(70, 90, 255, 0.5) 0%, transparent 30%),
+    radial-gradient(circle at 55% 6%, rgba(120, 60, 240, 0.45) 0%, transparent 38%),
+    radial-gradient(circle at 2% 42%, rgba(70, 50, 210, 0.4) 0%, transparent 26%),
+    radial-gradient(circle at 50% 50%, #0b0720 0%, #07040f 100%);
+  background-size: cover;
+  background-position: center;
+  background-repeat: no-repeat;
+}
+
+/* ── Organiser accent ──────────────────────────────────────────
+   Only new token in the file: the kit ships no teal. */
+:root {
+  --org-accent: #2ee6c5;
+  --org-accent-strong: #12b39b;
+}
+
+/* Teal variant of the auth backdrop */
+.login-backdrop-teal {
+  background-image:
+    radial-gradient(circle at 78% 18%, rgba(30, 200, 200, 0.4) 0%, transparent 30%),
+    radial-gradient(circle at 92% 78%, rgba(20, 190, 180, 0.42) 0%, transparent 32%),
+    radial-gradient(circle at 10% 92%, rgba(30, 90, 200, 0.32) 0%, transparent 28%),
+    radial-gradient(circle at 4% 4%, rgba(20, 120, 220, 0.35) 0%, transparent 22%),
+    radial-gradient(circle at 50% 50%, #04141c 0%, #02090f 100%);
+}
+
+.signin-glow-teal {
+  background: radial-gradient(circle, var(--org-accent) 0%, transparent 68%);
+  opacity: 0.12;
+}
+
+/* Teal theme for the shared .signin-card layout */
+.signin-card-teal form > button {
+  background: linear-gradient(90deg, var(--org-accent-strong) 0%, var(--org-accent) 100%);
+  border-color: transparent;
+  color: #04141c;
+  font-weight: 600;
+}
+.signin-card-teal form > button:hover {
+  background: linear-gradient(90deg, var(--org-accent) 0%, var(--org-accent-strong) 100%);
+}
+

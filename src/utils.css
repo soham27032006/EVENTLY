@@ -225,9 +225,10 @@
 .opacity-100 { opacity: 1; }
 
 /* ── Transform ──────────────────────────────────────────────── */
-.translate-x-1\/2  { transform: translateX(50%); }
-.-translate-x-1\/2 { transform: translateX(-50%); }
-.-translate-y-1\/2 { transform: translateY(-50%); }
+/* translate-*-1/2 are intentionally NOT defined here: astraui's stylesheet
+   already ships them via the `translate` property. A transform-based copy
+   stacks on top of that one (two different properties), which double-shifted
+   centered modals off screen. */
 .scale-105         { transform: scale(1.05); }
 
 /* ── Responsive display ─────────────────────────────────────── */
