@@ -134,6 +134,7 @@ export default function OrgCreateEvent() {
         const tmpId = `org-${Date.now()}`
         const slug = makeSlug(title.trim(), tmpId)
         addEvent({
+          id: tmpId,
           slug,
           title: title.trim(),
           category,

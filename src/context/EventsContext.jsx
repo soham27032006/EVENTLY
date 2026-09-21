@@ -27,9 +27,11 @@ export function EventsProvider({ children }) {
   const events = [...EVENTS, ...orgEvents]
 
   const addEvent = (data) => {
+    // Caller may pass its own id (the create form derives the slug from it), so
+    // keep it — generating a second id here made the redirect 404.
     const newEvent = {
       ...data,
-      id: `org-${Date.now()}`,
+      id: data.id ?? `org-${Date.now()}`,
     }
     setOrgEvents(prev => [...prev, newEvent])
     return newEvent
