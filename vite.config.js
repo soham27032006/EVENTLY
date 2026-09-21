@@ -2,7 +2,7 @@ import { defineConfig } from 'vite'
 import react from '@vitejs/plugin-react'
 import path from 'node:path'
 
-import siteConfiguration from './.figma/make/site.json'
+import siteConfiguration from './main/make/site.json'
 
 export default defineConfig(({ mode }) => {
   const emitSourcemaps = mode === 'development'
@@ -30,7 +30,7 @@ export default defineConfig(({ mode }) => {
       port: parseInt(process.env.PORT || '8443'),
       strictPort: true,
       watch: {
-        ignored: ['**/.figma/**'],
+        ignored: ['**/main/**'],
       },
     },
     preview: {
