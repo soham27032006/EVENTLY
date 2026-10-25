@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { useNavigate, useParams } from 'react-router-dom'
 import { Button, Badge, Tabs, Modal, Avatar } from '@figma/astraui'
-import { ArrowLeft, Users, AlertTriangle, Download, Search } from 'lucide-react'
+import { ArrowLeft, Users, AlertTriangle, Search } from 'lucide-react'
 import { useEvents } from '../context/EventsContext'
 import { statusConfig } from '../data/events'
 import { getEventCover } from '../utils/eventCover'
@@ -121,15 +121,9 @@ export default function OrgManageEvent() {
 
   const attendeesContent = (
     <div className="flex flex-col gap-lg pt-lg">
-      <div className="flex items-center justify-between">
-        <div className="flex items-center gap-sm">
-          <Users size={16} className="text-text-secondary" />
-          <span className="text-label-sm text-text-secondary">{filtered.length} attendees</span>
-        </div>
-        <button className="flex items-center gap-sm text-label-sm text-brand-primary hover:underline">
-          <Download size={14} />
-          Export CSV
-        </button>
+      <div className="flex items-center gap-sm">
+        <Users size={16} className="text-text-secondary" />
+        <span className="text-label-sm text-text-secondary">{filtered.length} attendees</span>
       </div>
 
       <div className="relative">

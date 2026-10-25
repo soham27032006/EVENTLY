@@ -49,6 +49,47 @@ function NativeSelect({ label, value, options, onChange }) {
   )
 }
 
+// Events store dates as display strings ("Fri, 20 Sep 2026") since every consumer
+// just renders them. The picker works in ISO and converts on the way in/out.
+const toDisplayDate = (iso) => {
+  if (!iso) return ''
+  const [y, m, d] = iso.split('-').map(Number)
+  // en-GB already yields "Sun, 20 Sept 2026"; seed data uses "Sep", so trim it.
+  return new Date(y, m - 1, d).toLocaleDateString('en-GB', {
+    weekday: 'short', day: '2-digit', month: 'short', year: 'numeric',
+  }).replace('Sept', 'Sep')
+}
+
+const toISODate = (display) => {
+  const t = new Date(display)
+  if (isNaN(t)) return ''
+  return `${t.getFullYear()}-${String(t.getMonth() + 1).padStart(2, '0')}-${String(t.getDate()).padStart(2, '0')}`
+}
+
+function DateField({ label, value, onChange, min }) {
+  const id = useId()
+  return (
+    <div className="flex flex-col gap-xs">
+      <label htmlFor={id} className="text-label-sm text-text-primary font-medium">{label}</label>
+      <input
+        id={id}
+        name={id}
+        type="date"
+        value={value}
+        min={min}
+        onChange={e => onChange(e.target.value)}
+        className="w-full rounded-corner-md px-md py-sm text-label-sm text-text-primary"
+        style={{
+          background: 'var(--surface-bg)',
+          border: '1px solid var(--border-primary)',
+          outline: 'none',
+          colorScheme: 'dark',
+        }}
+      />
+    </div>
+  )
+}
+
 function makeSlug(title, id) {
   return title.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') + '-' + id.replace('org-', '')
 }
@@ -64,7 +105,8 @@ export default function OrgCreateEvent() {
 
   const [title, setTitle]       = useState(existing?.title ?? '')
   const [category, setCategory] = useState(existing?.category ?? 'Social')
-  const [date, setDate]         = useState(existing?.date ?? '')
+  const [dateISO, setDateISO]   = useState(existing?.date ? toISODate(existing.date) : '')
+  const date = toDisplayDate(dateISO)
   const [time, setTime]         = useState(existing?.time ?? '')
   const [location, setLocation] = useState(existing?.location ?? '')
   const [capacity, setCapacity] = useState(String(existing?.capacity ?? 50))
@@ -82,7 +124,23 @@ export default function OrgCreateEvent() {
       return
     }
     const reader = new FileReader()
-    reader.onload = () => { setCoverImage(reader.result); setErrors(p => ({ ...p, cover: '' })) }
+    reader.onload = () => {
+      // Events live in localStorage (~5MB total), so a raw phone photo as base64
+      // blows the quota and the event silently fails to save. Downscale to at
+      // most 1200px wide JPEG first — that keeps covers well under 300KB.
+      const img = new Image()
+      img.onload = () => {
+        const scale = Math.min(1, 1200 / img.width)
+        const canvas = document.createElement('canvas')
+        canvas.width = Math.round(img.width * scale)
+        canvas.height = Math.round(img.height * scale)
+        canvas.getContext('2d').drawImage(img, 0, 0, canvas.width, canvas.height)
+        setCoverImage(canvas.toDataURL('image/jpeg', 0.72))
+        setErrors(p => ({ ...p, cover: '' }))
+      }
+      img.onerror = () => setErrors(p => ({ ...p, cover: 'Could not read that image.' }))
+      img.src = reader.result
+    }
     reader.readAsDataURL(file)
   }
   const [saved, setSaved]       = useState(false)
@@ -154,7 +212,7 @@ export default function OrgCreateEvent() {
           createdByEmail: user?.email ?? '',
         })
         setSaved(true)
-        setTitle(''); setCategory('Social'); setDate(''); setTime('')
+        setTitle(''); setCategory('Social'); setDateISO(''); setTime('')
         setLocation(''); setCapacity('50'); setPrice('Free')
         setDescription(''); setTags(''); setCoverImage('')
         setTimeout(() => navigate(`/org/events/${tmpId}/manage`), 600)
@@ -270,11 +328,11 @@ export default function OrgCreateEvent() {
 
           <div className="grid gap-lg" style={{ gridTemplateColumns: '1fr 1fr' }}>
             <div>
-              <InputField
+              <DateField
                 label="Date"
-                placeholder="e.g. Fri, 20 Sep 2026"
-                value={date}
-                onChange={v => { setDate(v); setErrors(p => ({ ...p, date: '' })) }}
+                value={dateISO}
+                min={isEdit ? undefined : new Date().toISOString().slice(0, 10)}
+                onChange={v => { setDateISO(v); setErrors(p => ({ ...p, date: '' })) }}
               />
               {errors.date && <p className="text-video-title text-danger mt-xs">{errors.date}</p>}
             </div>

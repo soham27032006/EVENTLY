@@ -1,8 +1,6 @@
 @import '@figma/astraui/styles.css';
 @import './utils.css';
 
-/* ── Animations ─────────────────────────────────────────────── */
-
 @keyframes fadeUp {
   from { opacity: 0; transform: translateY(28px); }
   to   { opacity: 1; transform: translateY(0); }
@@ -38,12 +36,6 @@
   0%   { background-position: -200% 0; }
   100% { background-position:  200% 0; }
 }
-
-/* fill-mode is `backwards`, not `both`, on purpose: `both` keeps the final
-   keyframe's transform applied forever, which makes the element a containing
-   block for position:fixed children — that broke modal centering inside
-   animated page wrappers. `backwards` still hides the element during the
-   delay but drops the transform once the animation ends. */
 .animate-fade-up   { animation: fadeUp   0.55s cubic-bezier(.22,1,.36,1) backwards; }
 .animate-fade-in   { animation: fadeIn   0.45s ease backwards; }
 .animate-scale-in  { animation: scaleIn  0.35s cubic-bezier(.22,1,.36,1) backwards; }
@@ -57,7 +49,6 @@
 .delay-500 { animation-delay: 0.50s; }
 .delay-600 { animation-delay: 0.60s; }
 
-/* ── Floating orbs (hero decoration) ───────────────────────── */
 @keyframes floatOrb1 {
   0%, 100% { transform: translate(0, 0) scale(1); }
   33%  { transform: translate(40px, -30px) scale(1.08); }
@@ -76,7 +67,6 @@
 .orb-2 { animation: floatOrb2 18s ease-in-out infinite; }
 .orb-3 { animation: floatOrb3 22s ease-in-out infinite; }
 
-/* ── Hero slideshow ─────────────────────────────────────────── */
 
 @keyframes kenBurns {
   0%   { transform: scale(1)    translate(0, 0); }
@@ -91,7 +81,7 @@
   100% { transform: scale(1.11) translate(-1.5%, 2.5%); }
 }
 @keyframes slideShow {
-  /* each slide holds for 30% of total cycle, fades in/out over 5% */
+
   0%          { opacity: 1; }
   28%         { opacity: 1; }
   33%         { opacity: 0; }

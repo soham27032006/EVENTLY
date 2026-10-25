@@ -21,7 +21,20 @@ export function EventsProvider({ children }) {
   })
 
   useEffect(() => {
-    localStorage.setItem('evently-org-events', JSON.stringify(orgEvents))
+    try {
+      localStorage.setItem('evently-org-events', JSON.stringify(orgEvents))
+    } catch {
+      // Quota hit (usually a huge base64 cover). Save the events without their
+      // inline covers rather than losing the events themselves.
+      try {
+        localStorage.setItem(
+          'evently-org-events',
+          JSON.stringify(orgEvents.map(e => ({ ...e, coverPhoto: '', photos: [] }))),
+        )
+      } catch {
+        console.warn('Could not persist org events: storage full.')
+      }
+    }
   }, [orgEvents])
 
   const events = [...EVENTS, ...orgEvents]

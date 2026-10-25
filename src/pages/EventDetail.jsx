@@ -5,14 +5,27 @@ import { statusConfig } from '../data/events'
 import { getEventCover } from '../utils/eventCover'
 import { useEvents } from '../context/EventsContext'
 import PhotoModal from '../components/PhotoModal'
-import { useState } from 'react'
+import { useState, useEffect } from 'react'
 
 export default function EventDetail() {
   const { slug } = useParams()
   const navigate = useNavigate()
   const { events } = useEvents()
   const [photoModal, setPhotoModal] = useState(null)
+  const [slide, setSlide] = useState(0)
   const event = events.find((e) => e.slug === slug)
+
+  // Cover first, then the gallery shots, de-duped so a photo that is also the
+  // cover does not show twice in the rotation.
+  const slides = event
+    ? [...new Set([getEventCover(event), ...(event.photos ?? [])])]
+    : []
+
+  useEffect(() => {
+    if (slides.length < 2) return
+    const t = setInterval(() => setSlide((i) => (i + 1) % slides.length), 4000)
+    return () => clearInterval(t)
+  }, [slides.length])
 
   if (!event) {
     return (
@@ -41,7 +54,19 @@ export default function EventDetail() {
         <div className="grid gap-2xl" style={{ gridTemplateColumns: '1fr 320px' }}>
           <div className="flex flex-col gap-xl">
             <div className="relative rounded-corner-lg overflow-hidden animate-fade-up" style={{ aspectRatio: '16/9' }}>
-              <img src={getEventCover(event)} alt={event.title} style={{ position: 'absolute', inset: 0, width: '100%', height: '100%', objectFit: 'cover', display: 'block' }} />
+              {slides.map((src, i) => (
+                <img
+                  key={src}
+                  src={src}
+                  alt={i === 0 ? event.title : `${event.title} photo ${i}`}
+                  style={{
+                    position: 'absolute', inset: 0, width: '100%', height: '100%',
+                    objectFit: 'cover', display: 'block',
+                    opacity: i === slide ? 1 : 0,
+                    transition: 'opacity 0.8s ease',
+                  }}
+                />
+              ))}
               <div
                 className="absolute inset-0 flex flex-col justify-end p-xl"
                 style={{ background: 'linear-gradient(to top, rgba(0,0,0,0.65) 0%, transparent 55%)' }}

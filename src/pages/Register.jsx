@@ -59,7 +59,6 @@ export default function Register() {
   const [name, setName] = useState(user?.name ?? '')
   const [email, setEmail] = useState(user?.email ?? '')
   const [year, setYear] = useState('')
-  const [dietary, setDietary] = useState('')
   const [agreed, setAgreed] = useState(false)
   const [ticket, setTicket] = useState(null)
   const [errors, setErrors] = useState({})
@@ -133,7 +132,9 @@ export default function Register() {
           <span className="text-label-sm">Back to event</span>
         </button>
 
-        <div className="grid gap-2xl max-w-3xl mx-auto" style={{ gridTemplateColumns: '1fr 280px' }}>
+        {/* Left-aligned like the event detail page instead of a centred column,
+            so the back link and the form share one edge. */}
+        <div className="grid gap-2xl" style={{ gridTemplateColumns: '1fr 520px', maxWidth: 1480 }}>
           <div className="flex flex-col gap-xl">
             <div className="animate-fade-up">
               <h1 className="text-title text-text-primary">Register for event</h1>
@@ -184,24 +185,7 @@ export default function Register() {
                 {errors.year && <p className="text-label-sm text-danger -mt-md">{errors.year}</p>}
               </div>
 
-              <div className="bg-surface-bg rounded-corner-lg p-xl flex flex-col gap-lg animate-fade-up delay-200">
-                <h2 className="text-label text-text-primary font-semibold">Preferences (optional)</h2>
-                <NativeSelect
-                  label="Dietary requirements"
-                  value={dietary}
-                  onChange={setDietary}
-                  placeholder="None"
-                  options={[
-                    { value: 'none', label: 'None' },
-                    { value: 'veg', label: 'Vegetarian' },
-                    { value: 'vegan', label: 'Vegan' },
-                    { value: 'halal', label: 'Halal' },
-                    { value: 'gluten', label: 'Gluten-free' },
-                  ]}
-                />
-              </div>
-
-              <div className="bg-surface-bg rounded-corner-lg p-xl animate-fade-up delay-300">
+              <div className="bg-surface-bg rounded-corner-lg p-xl animate-fade-up delay-200">
                 <Checkbox
                   label="I agree to the event terms"
                   description="By registering you agree to the organiser's terms and the Evently code of conduct."

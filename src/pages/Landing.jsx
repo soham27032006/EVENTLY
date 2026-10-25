@@ -2,8 +2,8 @@ import { useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { Button, Badge, SearchComponent } from '@figma/astraui'
 import {
-  ArrowRight, CalendarDays, Users, TrendingUp, Sparkles,
-  MapPin, ChevronRight, Star, Camera,
+  ArrowRight, CalendarDays, Users, TrendingUp,
+  MapPin, Star, Camera, GraduationCap, Play, ArrowUp,
 } from 'lucide-react'
 import { CATEGORIES, statusConfig } from '../data/events'
 import { getEventCover } from '../utils/eventCover'
@@ -13,10 +13,10 @@ import PhotoModal from '../components/PhotoModal'
 
 
 const STATS = [
-  { label: 'Events this month', value: '48', icon: CalendarDays },
-  { label: 'Students attending', value: '1,240', icon: Users },
-  { label: 'Attendance rate', value: '87%', icon: TrendingUp },
-  { label: 'New this week', value: '9', icon: Sparkles },
+  { label: 'Events this month', value: '48', change: '12%', icon: CalendarDays },
+  { label: 'Students attending', value: '1,240', change: '18%', icon: Users },
+  { label: 'Attendance rate', value: '87%', change: '5%', icon: TrendingUp },
+  { label: 'New this week', value: '9', change: '50%', icon: Star },
 ]
 
 export default function Landing() {
@@ -95,7 +95,10 @@ export default function Landing() {
               <span className="text-video-title uppercase tracking-widest" style={{ color: 'rgba(255,255,255,0.5)' }}>
                 Campus Event Platform
               </span>
-              <h1 className="text-title text-white mt-xs" style={{ fontWeight: 800, letterSpacing: '-0.01em' }}>Evently</h1>
+              <h1 className="text-title text-white mt-xs flex items-center gap-md" style={{ fontWeight: 800, letterSpacing: '-0.01em' }}>
+                <GraduationCap size={30} style={{ color: '#a99cff' }} />
+                Evently
+              </h1>
             </div>
           </div>
 
@@ -104,7 +107,7 @@ export default function Landing() {
               className="text-white animate-fade-up"
               style={{ fontSize: 'clamp(2.2rem, 5vw, 3.6rem)', fontWeight: 700, lineHeight: 1.12 }}
             >
-              Discover what's<br />happening on campus
+              Discover what's<br />happening <span style={{ color: '#a99cff' }}>on campus</span>
             </h2>
             <p
               className="text-label mt-lg animate-fade-up delay-100"
@@ -118,11 +121,19 @@ export default function Landing() {
                 Browse events
               </Button>
               <button
-                onClick={() => navigate('/events/build-night-hackathon')}
-                className="text-label-sm font-semibold flex items-center gap-xs transition-opacity hover:opacity-80"
-                style={{ color: 'rgba(255,255,255,0.82)', background: 'none', border: 'none', cursor: 'pointer' }}
+                onClick={() => {
+                  // Pick a different open event each click instead of a fixed slug.
+                  const pool = events.filter((e) => e.status !== 'cancelled')
+                  const pick = pool[Math.floor(Math.random() * pool.length)]
+                  navigate(pick ? `/events/${pick.slug}` : '/events')
+                }}
+                className="text-label-sm font-semibold flex items-center gap-sm rounded-corner-full transition-opacity hover:opacity-80"
+                style={{
+                  color: 'white', padding: '10px 20px', cursor: 'pointer',
+                  background: 'rgba(255,255,255,0.06)', border: '1px solid rgba(255,255,255,0.22)',
+                }}
               >
-                See featured <ChevronRight size={16} />
+                <Play size={14} /> See featured
               </button>
             </div>
 
@@ -141,30 +152,57 @@ export default function Landing() {
         </div>
       </section>
 
-      <section className="bg-surface-bg border-b border-border-secondary">
-        <div className="max-w-5xl mx-auto px-2xl py-xl grid grid-cols-4 gap-xl">
-          {STATS.map(({ label, value, icon: Icon }, i) => (
-            <div key={label} className={`flex items-center gap-lg animate-fade-up delay-${(i + 1) * 100}`}>
-              <div className="bg-brand-tertiary rounded-corner-md p-md">
-                <Icon size={18} className="text-brand-primary" />
-              </div>
-              <div>
-                <p className="text-title text-text-primary">{value}</p>
-                <p className="text-video-title text-text-secondary">{label}</p>
+      <section
+        style={{
+          padding: '0 clamp(24px, 6vw, 96px)',
+          marginTop: 'clamp(-28px, -2vw, -16px)',
+          position: 'relative',
+          zIndex: 20,
+        }}
+      >
+        <div
+          className="grid grid-cols-4"
+          style={{
+            padding: '18px 8px', borderRadius: 18,
+            background: 'rgba(16,12,40,0.82)', border: '1px solid var(--border-primary)',
+            backdropFilter: 'blur(10px)',
+          }}
+        >
+          {STATS.map(({ label, value, change, icon: Icon }, i) => (
+            <div
+              key={label}
+              className={`flex items-center gap-lg animate-fade-up delay-${(i + 1) * 100}`}
+              style={{
+                padding: '0 18px',
+                borderLeft: i === 0 ? 'none' : '1px solid var(--border-primary)',
+              }}
+            >
+              <span
+                className="flex items-center justify-center flex-shrink-0"
+                style={{
+                  width: 42, height: 42, borderRadius: 12,
+                  background: 'rgba(130,110,255,0.14)', border: '1px solid rgba(130,110,255,0.3)',
+                }}
+              >
+                <Icon size={19} style={{ color: '#a99cff' }} />
+              </span>
+              <div style={{ minWidth: 0 }}>
+                <div className="flex items-baseline gap-md">
+                  <span className="text-text-primary" style={{ fontSize: '1.45rem', fontWeight: 700 }}>{value}</span>
+                  <span className="flex items-center" style={{ color: 'var(--success, #2ec27e)', fontSize: '0.78rem', fontWeight: 600 }}>
+                    <ArrowUp size={12} />{change}
+                  </span>
+                </div>
+                <p className="text-text-secondary" style={{ fontSize: '0.8rem' }}>{label}</p>
               </div>
             </div>
           ))}
         </div>
       </section>
 
-      <section className="max-w-5xl mx-auto px-2xl py-2xl">
-        <div className="flex items-center justify-between mb-xl">
-          <h2 className="text-heading text-text-primary animate-fade-up">Upcoming Events</h2>
-          <Button variant="subtle" size="small" onClick={() => navigate('/events')} iconEnd={<ChevronRight size={16} />}>
-            View all
-          </Button>
-        </div>
-
+      {/* Same horizontal inset as the hero and stats bar, so every section on the
+          page starts on one vertical line instead of a centred narrower column. */}
+      <section style={{ padding: 'var(--spacing-2xl, 32px) clamp(24px, 6vw, 96px)' }}>
         <div className="flex flex-col gap-lg mb-xl animate-fade-up delay-100">
           <SearchComponent
             value={search}
@@ -267,7 +305,7 @@ export default function Landing() {
       </section>
 
       <section className="bg-surface-bg border-t border-border-secondary">
-        <div className="max-w-5xl mx-auto px-2xl py-2xl">
+        <div style={{ padding: 'var(--spacing-2xl, 32px) clamp(24px, 6vw, 96px)' }}>
           <h2 className="text-heading text-text-primary mb-xl animate-fade-up">Why Evently?</h2>
           <div className="grid grid-cols-3 gap-xl">
             {[
@@ -290,7 +328,10 @@ export default function Landing() {
       </section>
 
       <footer className="border-t border-border-secondary bg-brand-tertiary">
-        <div className="max-w-5xl mx-auto px-2xl py-xl flex items-center justify-between">
+        <div
+          className="flex items-center justify-between"
+          style={{ padding: 'var(--spacing-xl, 20px) clamp(24px, 6vw, 96px)' }}
+        >
           <p className="text-video-title text-text-tertiary">© 2026 Evently · Campus Event Platform</p>
           <p className="text-video-title text-text-tertiary">Built for the web dev course final project</p>
         </div>

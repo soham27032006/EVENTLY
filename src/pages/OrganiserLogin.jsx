@@ -158,7 +158,7 @@ export default function OrganiserLogin() {
           <form onSubmit={handleSubmit} className="flex flex-col gap-lg">
             <InputField
               label="Full name"
-              placeholder="e.g. Ahmed Khan"
+              placeholder="e.g. Soham Sahu"
               prefix={<User size={15} />}
               value={name}
               onChange={(v) => { setName(v); setErrors((p) => ({ ...p, name: '' })) }}
@@ -166,7 +166,7 @@ export default function OrganiserLogin() {
             {errors.name && <p className="text-label-sm text-danger -mt-md">{errors.name}</p>}
 
             <InputField
-              label="Club / Society name (optional)"
+              label="Club / Society name"
               placeholder="e.g. CS & Engineering Club"
               prefix={<Users size={15} />}
               value={club}
