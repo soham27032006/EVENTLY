@@ -3,6 +3,8 @@ dist/
 build/
 .cache/
 .env*
+# .env, .env.local, .env.*.local stay ignored; only the empty example is tracked.
+!.env.example
 .vite/
 vite.config.*.timestamp-*
 *.tsbuildinfo

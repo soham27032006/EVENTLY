@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { useNavigate } from 'react-router-dom'
+import { Link, useNavigate } from 'react-router-dom'
 import { Button, Badge, SearchComponent } from '@figma/astraui'
 import {
   ArrowRight, CalendarDays, Users, TrendingUp,
@@ -10,6 +10,7 @@ import { getEventCover } from '../utils/eventCover'
 import { useAuth } from '../context/AuthContext'
 import { useEvents } from '../context/EventsContext'
 import PhotoModal from '../components/PhotoModal'
+import { PriorityBadge } from '../components/PlanGate'
 
 
 const STATS = [
@@ -256,6 +257,7 @@ export default function Landing() {
                     <div className="flex gap-xs flex-wrap">
                       <Badge label={sc.label} variant={sc.variant} />
                       <Badge label={event.category} variant="secondary" />
+                      <PriorityBadge email={event.createdByEmail} />
                     </div>
 
                     <div>
@@ -333,7 +335,10 @@ export default function Landing() {
           style={{ padding: 'var(--spacing-xl, 20px) clamp(24px, 6vw, 96px)' }}
         >
           <p className="text-video-title text-text-tertiary">© 2026 Evently · Campus Event Platform</p>
-          <p className="text-video-title text-text-tertiary">Built for the web dev course final project</p>
+          <div className="flex items-center gap-lg">
+            <Link to="/pricing" className="text-video-title text-brand-primary hover:underline">Plans for organisers</Link>
+            <p className="text-video-title text-text-tertiary">Built for the web dev course final project</p>
+          </div>
         </div>
       </footer>
 

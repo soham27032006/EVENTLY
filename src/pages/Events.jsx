@@ -6,6 +6,7 @@ import { CATEGORIES, statusConfig } from '../data/events'
 import { getEventCover } from '../utils/eventCover'
 import { useEvents } from '../context/EventsContext'
 import PhotoModal from '../components/PhotoModal'
+import { PriorityBadge } from '../components/PlanGate'
 
 const SORT_OPTIONS = [
   { value: 'date', label: 'Date (earliest)' },
@@ -124,6 +125,7 @@ export default function Events() {
                   <div className="flex gap-xs flex-wrap">
                     <Badge label={sc.label} variant={sc.variant} />
                     <Badge label={event.category} variant="secondary" />
+                    <PriorityBadge email={event.createdByEmail} />
                   </div>
 
                   <div>

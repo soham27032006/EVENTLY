@@ -1,9 +1,11 @@
 import { useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { Button, Badge, Modal } from '@figma/astraui'
-import { Plus, CalendarDays, Users, TrendingUp, Ticket, Edit2, Trash2, Settings, Eye, ScanLine } from 'lucide-react'
+import { Plus, CalendarDays, Users, TrendingUp, Ticket, Edit2, Trash2, Settings, Eye, ScanLine, Crown } from 'lucide-react'
 import { useAuth } from '../context/AuthContext'
 import { useEvents } from '../context/EventsContext'
+import { usePlan } from '../context/SubscriptionContext'
+import { PriorityBadge } from '../components/PlanGate'
 import { statusConfig } from '../data/events'
 import { getEventCover } from '../utils/eventCover'
 
@@ -27,6 +29,7 @@ export default function OrgDashboard() {
   const { user } = useAuth()
   const { getEventsByOrganiser, deleteEvent } = useEvents()
   const [deleteTarget, setDeleteTarget] = useState(null)
+  const { plan } = usePlan()
 
   const myEvents = user ? getEventsByOrganiser(user.email) : []
   const totalRegistered = myEvents.reduce((sum, e) => sum + e.registered, 0)
@@ -54,6 +57,9 @@ export default function OrgDashboard() {
           )}
         </div>
         <div className="flex items-center gap-md">
+          <Button variant="neutral" iconStart={<Crown size={16} />} onClick={() => navigate('/pricing')}>
+            {plan.name} plan
+          </Button>
           <Button
             variant="neutral"
             iconStart={<ScanLine size={16} />}
@@ -126,6 +132,7 @@ export default function OrgDashboard() {
                       <div className="flex items-center gap-sm mb-xs flex-wrap">
                         <Badge label={config.label} variant={config.variant} />
                         <Badge label={event.category} variant="default" />
+                        <PriorityBadge email={event.createdByEmail} />
                       </div>
                       <p className="text-label text-text-primary font-semibold truncate">{event.title}</p>
                       <p className="text-video-title text-text-tertiary mt-xs">{event.date} · {event.location}</p>

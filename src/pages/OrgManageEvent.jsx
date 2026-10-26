@@ -1,12 +1,17 @@
 import { useState } from 'react'
 import { useNavigate, useParams } from 'react-router-dom'
 import { Button, Badge, Tabs, Modal, Avatar } from '@figma/astraui'
-import { ArrowLeft, Users, AlertTriangle, Search, ScanLine, CheckCircle2, Award } from 'lucide-react'
+import { ArrowLeft, Users, AlertTriangle, Search, ScanLine, CheckCircle2, Award, Lock, Download } from 'lucide-react'
 import { useAuth } from '../context/AuthContext'
 import { useEvents } from '../context/EventsContext'
 import { useCheckIns } from '../context/CheckInsContext'
+import { usePlan, useSubscription } from '../context/SubscriptionContext'
 import CertificateModal from '../components/CertificateModal'
+import { UpgradePrompt } from '../components/PlanGate'
+import { InputField } from '../components/fields'
 import { formatCheckInTime } from '../utils/checkIn'
+import { countActiveEvents, isActiveEvent, formatLimit } from '../utils/subscription'
+import { toCsv, downloadCsv } from '../utils/csv'
 import { statusConfig } from '../data/events'
 import { getEventCover } from '../utils/eventCover'
 
@@ -33,14 +38,20 @@ function generateAttendees(seed, count) {
 export default function OrgManageEvent() {
   const navigate = useNavigate()
   const { id } = useParams()
-  const { events, updateEvent, deleteEvent } = useEvents()
+  const { events, updateEvent, deleteEvent, getEventsByOrganiser } = useEvents()
   const { user } = useAuth()
   const { getCheckInsForEvent, isCheckedIn, issueCertificate, getIssuedCertificate } = useCheckIns()
+  const { plan, can, limit } = usePlan()
+  const { subscription, setIssuerName } = useSubscription()
   const [search, setSearch] = useState('')
   const [confirmDelete, setConfirmDelete] = useState(false)
   const [newStatus, setNewStatus] = useState('')
   const [certPayload, setCertPayload] = useState(null)
   const [issueNote, setIssueNote] = useState('')
+  // Which locked feature / limit the organiser just tried to use.
+  const [locked, setLocked] = useState('')
+  const [issuerDraft, setIssuerDraft] = useState(subscription?.issuerName || user?.name || '')
+  const [issuerNote, setIssuerNote] = useState('')
 
   const event = events.find(e => e.id === id)
 
@@ -72,7 +83,10 @@ export default function OrgManageEvent() {
   }
 
   // issueCertificate itself refuses anyone without a check-in on this device.
-  const issueArgs = { category: event.category, issuerName: user?.name ?? '' }
+  // Business can set a custom issuer; everyone else (and already-issued
+  // certificates, whose payload is immutable) keeps the organiser's name.
+  const issuerName = can('customIssuer') && subscription?.issuerName ? subscription.issuerName : (user?.name ?? '')
+  const issueArgs = { category: event.category, issuerName }
   const issueFor = (ci) => {
     const res = issueCertificate(event.id, ci.ticketCode, issueArgs)
     if (res.ok) setCertPayload(res.record.payload)
@@ -80,6 +94,7 @@ export default function OrgManageEvent() {
   }
   const closeCertificate = () => setCertPayload(null)
   const issueAll = () => {
+    if (!can('bulkCertificates')) { setLocked('bulkCertificates'); return }
     let created = 0
     let existing = 0
     for (const ci of eventCheckIns) {
@@ -92,7 +107,46 @@ export default function OrgManageEvent() {
     )
   }
 
+  const exportCsv = (kind) => {
+    if (!can('csvExport')) { setLocked('csvExport'); return }
+    if (kind === 'registrations') {
+      downloadCsv(`evently-${event.slug}-registrations.csv`, toCsv(
+        [{ key: 'name', label: 'Name' }, { key: 'email', label: 'Email' }, { key: 'ticket', label: 'Ticket' }, { key: 'checkedIn', label: 'Checked in' }],
+        attendees.map(a => ({ ...a, checkedIn: isCheckedIn(event.id, a.ticket) ? 'Yes' : 'No' })),
+      ))
+    } else {
+      downloadCsv(`evently-${event.slug}-check-ins.csv`, toCsv(
+        [
+          { key: 'name', label: 'Name' }, { key: 'email', label: 'Email' }, { key: 'ticketCode', label: 'Ticket' },
+          { key: 'checkedInAt', label: 'Checked in at' }, { key: 'method', label: 'Method' }, { key: 'cid', label: 'Certificate ID' },
+        ],
+        eventCheckIns.map(ci => ({ ...ci, cid: getIssuedCertificate(event.id, ci.ticketCode)?.cid ?? '' })),
+      ))
+    }
+  }
+
+  const csvPrompt = (
+    <UpgradePrompt feature="csvExport">CSV export of registrations and check-ins is a Pro feature.</UpgradePrompt>
+  )
+
+  const saveIssuer = () => {
+    const res = setIssuerName(issuerDraft)
+    setIssuerNote(res.ok ? 'Saved. New certificates use this issuer name.' : '')
+    if (!res.ok) setLocked('customIssuer')
+  }
+
   const handleStatusChange = (status) => {
+    // Re-opening a cancelled or past event takes an active-event slot.
+    const mine = user ? getEventsByOrganiser(user.email) : []
+    if (
+      isActiveEvent({ ...event, status }, Date.now()) &&
+      !isActiveEvent(event, Date.now()) &&
+      countActiveEvents(mine, Date.now()) >= limit('activeEvents')
+    ) {
+      setLocked('activeEvents')
+      return
+    }
+    setLocked('')
     updateEvent(event.id, { status })
     setNewStatus(status)
   }
@@ -157,10 +211,22 @@ export default function OrgManageEvent() {
 
   const attendeesContent = (
     <div className="flex flex-col gap-lg pt-lg">
-      <div className="flex items-center gap-sm">
-        <Users size={16} className="text-text-secondary" />
-        <span className="text-label-sm text-text-secondary">{filtered.length} attendees</span>
+      <div className="flex items-center justify-between">
+        <div className="flex items-center gap-sm">
+          <Users size={16} className="text-text-secondary" />
+          <span className="text-label-sm text-text-secondary">{filtered.length} attendees</span>
+        </div>
+        <Button
+          variant="neutral"
+          size="small"
+          iconStart={can('csvExport') ? <Download size={14} /> : <Lock size={14} />}
+          disabled={attendees.length === 0}
+          onClick={() => exportCsv('registrations')}
+        >
+          Export CSV
+        </Button>
       </div>
+      {locked === 'csvExport' && csvPrompt}
 
       <div className="relative">
         <Search size={14} className="text-text-tertiary absolute" style={{ left: 12, top: '50%', transform: 'translateY(-50%)' }} />
@@ -211,15 +277,65 @@ export default function OrgManageEvent() {
           <span className="text-label-sm text-text-secondary">{checkedInCount} checked in on this device</span>
         </div>
         <div className="flex items-center gap-sm">
-          <Button variant="neutral" size="small" iconStart={<Award size={14} />} disabled={checkedInCount === 0} onClick={issueAll}>
+          <Button
+            variant="neutral"
+            size="small"
+            iconStart={can('bulkCertificates') ? <Award size={14} /> : <Lock size={14} />}
+            disabled={checkedInCount === 0}
+            onClick={issueAll}
+          >
             Issue to all checked-in
+          </Button>
+          <Button
+            variant="neutral"
+            size="small"
+            iconStart={can('csvExport') ? <Download size={14} /> : <Lock size={14} />}
+            disabled={checkedInCount === 0}
+            onClick={() => exportCsv('check-ins')}
+          >
+            Export CSV
           </Button>
           <Button variant="neutral" size="small" iconStart={<ScanLine size={14} />} onClick={() => navigate(scanPath)}>
             Scan tickets
           </Button>
         </div>
       </div>
+      {locked === 'bulkCertificates' && (
+        <UpgradePrompt feature="bulkCertificates">
+          Issuing to everyone at once is a Pro feature. You can still issue certificates one at a time.
+        </UpgradePrompt>
+      )}
+      {locked === 'csvExport' && csvPrompt}
       {issueNote && <p className="text-label-sm text-text-secondary" role="status">{issueNote}</p>}
+
+      <div className="flex flex-col gap-sm">
+        <div className="flex items-end gap-md">
+          <div className="flex-1">
+            <InputField
+              label="Issuer on certificates"
+              maxLength={40}
+              value={can('customIssuer') ? issuerDraft : (user?.name ?? '')}
+              disabled={!can('customIssuer')}
+              onChange={v => { setIssuerDraft(v); setIssuerNote('') }}
+            />
+          </div>
+          <Button
+            variant="neutral"
+            size="small"
+            iconStart={can('customIssuer') ? undefined : <Lock size={14} />}
+            disabled={!can('customIssuer') || !issuerDraft.trim()}
+            onClick={saveIssuer}
+          >
+            Save
+          </Button>
+        </div>
+        {issuerNote && <p className="text-video-title text-text-secondary" role="status">{issuerNote}</p>}
+        {!can('customIssuer') && (
+          <UpgradePrompt feature="customIssuer">
+            Business plans can set the issuer name or organisation shown on certificates.
+          </UpgradePrompt>
+        )}
+      </div>
 
       <div className="flex flex-col gap-xs">
         {eventCheckIns.length === 0 ? (
@@ -286,6 +402,12 @@ export default function OrgManageEvent() {
         <div className="flex items-center gap-sm text-label-sm text-text-secondary">
           Current status: <Badge label={config.label} variant={config.variant} />
         </div>
+        {locked === 'activeEvents' && (
+          <UpgradePrompt limit="activeEvents" value={limit('activeEvents') + 1}>
+            {plan.name} plan: up to {formatLimit(limit('activeEvents'))} active events. Cancel or finish another event,
+            or upgrade to re-open this one.
+          </UpgradePrompt>
+        )}
         <div className="flex flex-col gap-sm">
           {statusOptions.map(opt => (
             <label key={opt.value} className="flex items-center gap-md cursor-pointer">

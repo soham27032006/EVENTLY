@@ -559,3 +559,110 @@ direct `/verify` loads can't be checked from this repo (see
   a genuine cut ending on a space still decodes). Doc example payload decodes
   `ok: true`. `npm run build` passes (known warnings only). dist grep for
   `__eventlyScan`, `basic-ssl`, `certificate.check`, `node:assert`: 0 matches.
+
+## 14. Organiser plans and Razorpay test payments — 26 October 2026
+**Problem.** Every organiser had every feature, and there was no way to pay for
+more. The request: Free / Pro / Business plans for organisers, paid through
+Razorpay Checkout in test mode, with features unlocking per plan. Activation is
+simulated in the browser this phase; server orders and signature checks are
+Phase 3.
+**Fix.**
+- `src/data/plans.js`: the only place prices (paise) and limits live. Free 2
+  active events / capacity 100; Pro ₹499 unlimited events / capacity 1,000,
+  bulk certificates, CSV export; Business ₹1,999 adds unlimited capacity,
+  custom certificate issuer and a Priority badge. "Registrations per event"
+  is enforced as event **capacity**: registrations happen on students'
+  devices, which never see the organiser's plan.
+- `src/utils/subscription.js` (pure) + `subscription.check.js`: expiry,
+  effective plan, `applyPayment` (no proration, dedupe by payment id),
+  active-event rule (not cancelled and the day hasn't ended), storage
+  sanitising, unlock list. `src/utils/csv.js`: CSV with formula-injection
+  guard and a UTF-8 BOM.
+- `SubscriptionContext.jsx`: `evently-subscriptions`, one record per
+  organiser email, expiry on load + focus/visibilitychange, and the single
+  gating hook `usePlan()` → `{ plan, expiresAt, isActive, can, limit }`.
+  `setIssuerName` re-checks the entitlement at the action. Demo activations
+  that aren't an upgrade are refused, so a double click can't record two.
+- `src/services/payments.js`: `createOrder` (stub) → `loadCheckout` (lazy,
+  once, retry after a failed load) → `openCheckout` → `verifyPayment` (stub),
+  with TODO(Phase 3) blocks giving the exact server contract. Key modes: none
+  → "Demo activate (no payment)"; `rzp_test_` → Checkout; anything else →
+  "Test mode only", Checkout never loaded. Single-flight guard + page
+  `busyRef` + `settled` flag.
+- `/pricing` (public): cards, comparison table, current plan, Test mode
+  badge, success modal listing what was unlocked. Logged out → organiser
+  login → back to `/pricing` (router state, same-origin only, same as
+  StudentLogin). Students see "Plans are for organisers".
+- Gates: OrgCreateEvent (3rd active event, capacity), OrgManageEvent (bulk
+  issue, two CSV exports, issuer field, re-opening an event in Settings),
+  Priority badge on Events, Landing, EventDetail and the dashboard. Locked
+  features stay visible with a lock and an "Upgrade to …" link. Nothing is
+  deleted or hidden on expiry.
+- Settings → Billing (organisers only): plan, expiry, cancel at period end /
+  keep plan, payment history with Test mode / Demo badges, trust note.
+- `.env.example` (empty `VITE_RAZORPAY_KEY_ID=`), `!.env.example` in
+  `.gitignore`. Docs: `docs/plans-and-payments.md`.
+**Evidence (implementation step).**
+- `npm run build`: passes (known >500 kB chunk warning only).
+  `node src/utils/subscription.check.js` → `subscription.js self-check
+  passed`; `node src/utils/certificate.check.js` → passed.
+- dist grep for `key_secret`, `KEY_SECRET`, `rzp_live_`, `__eventlyScan`,
+  `subscription.check`, `certificate.check`, `node:assert`, `basic-ssl`: 0
+  matches; `rzp_test_[A-Za-z0-9]{6,}`: 0 matches. `.env` / `.env.local` /
+  `.env.production.local` ignored, `.env.example` not ignored.
+- No key in `.env` / `.env.local` (neither file exists), so **no real
+  Razorpay Checkout run was done**.
+- Browser, :8443 (no key), isolated context, Soham Sahu: `/pricing` logged
+  out → Upgrade → organiser login → back on `/pricing`, Free marked current.
+  Capacity 150 rejected with "Upgrade to Pro". With 2 future events a valid
+  3rd publish is blocked (still 2 stored). Bulk issue → Pro prompt, 0
+  certificates; Export CSV → prompt, no download. Demo activate Pro
+  (double-clicked) → 1 payment, modal lists unlimited events, 1,000
+  capacity, bulk, CSV, Demo badge. Then the 3rd event (capacity 150)
+  publishes; both CSVs download with the right headers and
+  `=HYPERLINK(...)` exported as `'=HYPERLINK(...)`; bulk issues 2.
+  Business → new 30-day period, ₹1,999 recorded; issuer saved; a newly
+  issued certificate has `by: "CS and Engineering Club"`, earlier ones keep
+  "Soham Sahu"; Priority badge on 3 events in /events and the dashboard.
+  Billing lists both payments; Cancel at period end survives reload.
+  `expiresAt` set to yesterday + reload → "expired … You're on Free",
+  status `expired`, 2 payments, 3 events, 3 certificates kept; create
+  blocked again, bulk / CSV / issuer locked, `/pricing` marks Free, no
+  Priority badges. No console errors or warnings.
+- :8444 with `rzp_live_x`: "Test mode only" alert, both buttons disabled,
+  no `checkout.razorpay.com` request. :8444 with `rzp_test_stubonly` and a
+  stubbed `window.Razorpay`: double click → 1 constructor call, options
+  49900 / INR / Evently / "Pro plan, 30 days" / prefill / notes
+  `{ plan: 'pro', email }` / theme `#5250f3` / no `order_id`; dismiss →
+  "Checkout closed", Free; `payment.failed` then dismiss → failure message,
+  storage `[]`; handler called twice → 1 payment `mode: 'test'`, Test mode
+  badge. Offline → "Couldn't load Razorpay Checkout…", script tag removed,
+  button re-enabled (the only console error is that offline load). Student:
+  "Plans are for organisers", buttons disabled, no Billing card.
+- Screenshots: the browser tool refuses to write files in this workspace,
+  so they were captured with the installed Chrome (headless, over the
+  DevTools protocol) against :8444 with a stubbed `window.Razorpay`:
+  pricing, locked bulk certificates, capacity limit, upgrade success and
+  billing, in `.agents/tasks/plans/screenshots/`. No real Checkout image.
+**Review fixes (same day).**
+- `startCheckout` now catches a `createOrder` rejection
+  (`{ status: 'order-failed' }`, "Couldn't start the payment…" on
+  `/pricing`) and a `verifyPayment` rejection (`{ status: 'unverified' }`),
+  so Phase 3 only replaces the two stub bodies. The TODOs and the docs say
+  `createOrder` throws on non-2xx and `verifyPayment` returns `{ ok: false }`
+  on 400.
+- The Business "Issuer on certificates" field now starts with the saved
+  issuer or the organiser's name, which is what certificates actually use,
+  instead of the club name.
+- Re-checked on :8444 (`rzp_test_stubonly`, stubbed Checkout): a handler
+  response with a bad payment id shows "Payment couldn't be confirmed…" and
+  stores nothing; a `pay_…` response activates Business (1 payment, mode
+  `test`); the issuer field then reads "Soham Sahu" for a session whose
+  club is "CS and Engineering Club". No console errors or warnings. The
+  `order-failed` branch was not triggered in a browser, because the Phase 2
+  `createOrder` stub cannot fail.
+**Still open.** Real Checkout with a real test key (needs a key in
+`.env.local`; may need the Phase 3 `createOrder` if Checkout insists on an
+`order_id`); server order creation, signature verification and server-held
+subscriptions (Phase 3); direct loads of `/pricing` on the deployed host
+(see `docs/certificates.md`, "Deep links on the deployed site").

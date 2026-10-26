@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { useNavigate } from 'react-router-dom'
+import { useNavigate, useLocation } from 'react-router-dom'
 import { Button, Checkbox } from '@figma/astraui'
 import { InputField } from '../components/fields'
 import {
@@ -21,6 +21,7 @@ const PERKS = [
 export default function OrganiserLogin() {
   const navigate = useNavigate()
   const { login } = useAuth()
+  const from = useLocation().state?.from
   const saved = getSavedEmail()
   const [name, setName] = useState('')
   const [club, setClub] = useState('')
@@ -39,7 +40,9 @@ export default function OrganiserLogin() {
       role: 'organiser',
       club: club.trim() || undefined,
     })
-    navigate('/')
+    // Return target comes from router state (set by /pricing), not a query param,
+    // so a crafted link can't redirect off-site. Same-origin paths only.
+    navigate(typeof from === 'string' && from.startsWith('/') && !from.startsWith('//') ? from : '/')
   }
 
   return (

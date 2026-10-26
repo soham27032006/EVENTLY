@@ -5,6 +5,7 @@ import { statusConfig } from '../data/events'
 import { getEventCover } from '../utils/eventCover'
 import { useEvents } from '../context/EventsContext'
 import PhotoModal from '../components/PhotoModal'
+import { PriorityBadge } from '../components/PlanGate'
 import { useState, useEffect } from 'react'
 
 export default function EventDetail() {
@@ -74,6 +75,7 @@ export default function EventDetail() {
                 <div className="flex gap-xs mb-sm">
                   <Badge label={sc.label} variant={sc.variant} />
                   <Badge label={event.category} variant="secondary" />
+                  <PriorityBadge email={event.createdByEmail} />
                 </div>
                 <h1 className="text-white" style={{ fontSize: '2rem', fontWeight: 700, lineHeight: 1.2 }}>
                   {event.title}

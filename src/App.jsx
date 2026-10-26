@@ -5,6 +5,7 @@ import { EventsProvider } from './context/EventsContext'
 import { RegistrationsProvider } from './context/RegistrationsContext'
 import { CheckInsProvider } from './context/CheckInsContext'
 import { CertificatesProvider } from './context/CertificatesContext'
+import { SubscriptionProvider } from './context/SubscriptionContext'
 import ProtectedRoute from './components/ProtectedRoute'
 import OrgRoute from './components/OrgRoute'
 import Layout from './components/Layout'
@@ -25,6 +26,7 @@ import OrgCheckIn from './pages/OrgCheckIn'
 import Settings from './pages/Settings'
 import Verify from './pages/Verify'
 import Passport from './pages/Passport'
+import Pricing from './pages/Pricing'
 
 export default function App() {
   return (
@@ -34,12 +36,14 @@ export default function App() {
           <RegistrationsProvider>
             <CheckInsProvider>
             <CertificatesProvider>
+            <SubscriptionProvider>
             <BrowserRouter>
               <Routes>
                 <Route path="/login" element={<Login />} />
                 <Route path="/login/student" element={<StudentLogin />} />
                 <Route path="/login/organiser" element={<OrganiserLogin />} />
                 <Route path="/verify" element={<Verify />} />
+                <Route path="/pricing" element={<Pricing />} />
                 <Route
                   path="/*"
                   element={
@@ -67,6 +71,7 @@ export default function App() {
                 />
               </Routes>
             </BrowserRouter>
+            </SubscriptionProvider>
             </CertificatesProvider>
             </CheckInsProvider>
           </RegistrationsProvider>

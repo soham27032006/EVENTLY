@@ -5,6 +5,9 @@ import { InputField, TextareaField } from '../components/fields'
 import { ArrowLeft, ChevronDown, CalendarDays, Save, ImagePlus, X } from 'lucide-react'
 import { useAuth } from '../context/AuthContext'
 import { useEvents } from '../context/EventsContext'
+import { usePlan } from '../context/SubscriptionContext'
+import { UpgradePrompt } from '../components/PlanGate'
+import { countActiveEvents, isActiveEvent, formatLimit } from '../utils/subscription'
 import { CATEGORIES } from '../data/events'
 
 const CATEGORY_COVERS = {
@@ -98,10 +101,19 @@ export default function OrgCreateEvent() {
   const navigate = useNavigate()
   const { id } = useParams()
   const { user } = useAuth()
-  const { events, addEvent, updateEvent } = useEvents()
+  const { events, addEvent, updateEvent, getEventsByOrganiser } = useEvents()
+  const { plan, limit } = usePlan()
 
   const isEdit = Boolean(id)
   const existing = id ? events.find(e => e.id === id) : undefined
+
+  // Plan limits are checked only when an action would raise the count; events
+  // already over a limit (after a downgrade) are never touched.
+  const activeCount = countActiveEvents(user ? getEventsByOrganiser(user.email) : [], Date.now())
+  const eventLimit = limit('activeEvents')
+  const capLimit = limit('registrationsPerEvent')
+  const atEventLimit = !isEdit && activeCount >= eventLimit
+  const [limitNote, setLimitNote] = useState(false)
 
   const [title, setTitle]       = useState(existing?.title ?? '')
   const [category, setCategory] = useState(existing?.category ?? 'Social')
@@ -153,9 +165,18 @@ export default function OrgCreateEvent() {
     if (!time.trim()) errs.time = 'Time is required.'
     if (!location.trim()) errs.location = 'Location is required.'
     if (!capacity || isNaN(Number(capacity)) || Number(capacity) < 1) errs.capacity = 'Enter a valid capacity (min 1).'
+    else if (Number(capacity) > capLimit && Number(capacity) > (existing?.capacity ?? 0)) {
+      errs.capacity = `Your ${plan.name} plan allows up to ${formatLimit(capLimit)} attendees per event.`
+      errs.capacityUpgrade = true
+    }
     if (!description.trim()) errs.description = 'Description is required.'
     return errs
   }
+
+  const nextStatus = (cap) =>
+    isEdit && existing
+      ? (existing.registered >= cap ? 'full' : existing.registered >= cap * 0.8 ? 'almost-full' : 'open')
+      : 'open'
 
   const handleSubmit = (e) => {
     e.preventDefault()
@@ -163,8 +184,14 @@ export default function OrgCreateEvent() {
     const errs = validate()
     if (Object.keys(errs).length) { setErrors(errs); return }
 
-    setSubmitting(true)
     const parsedCap = Math.max(1, parseInt(capacity, 10))
+    // Editing always recomputes status, so it can re-open a cancelled event.
+    const becomesActive =
+      isActiveEvent({ status: nextStatus(parsedCap), date }, Date.now()) &&
+      !isActiveEvent(isEdit ? existing : null, Date.now())
+    if (becomesActive && activeCount >= eventLimit) { setLimitNote(true); return }
+
+    setSubmitting(true)
     const tagArr = tags.split(',').map(t => t.trim()).filter(Boolean)
     // Store only the user-uploaded image (or empty string).
     // getEventCover() in display components will pick a unique pool image when empty.
@@ -184,7 +211,7 @@ export default function OrgCreateEvent() {
           longDescription: description.trim(),
           tags: tagArr,
           coverPhoto: cover,
-          status: existing.registered >= parsedCap ? 'full' : existing.registered >= parsedCap * 0.8 ? 'almost-full' : 'open',
+          status: nextStatus(parsedCap),
         })
         setSaved(true)
         setTimeout(() => navigate(`/org/events/${existing.id}/manage`), 600)
@@ -246,6 +273,13 @@ export default function OrgCreateEvent() {
         </div>
         {saved && <Badge label="Saved!" variant="success" />}
       </div>
+
+      {(atEventLimit || limitNote) && (
+        <UpgradePrompt limit="activeEvents" value={activeCount + 1}>
+          {plan.name} plan: up to {formatLimit(eventLimit)} active {eventLimit === 1 ? 'event' : 'events'}. You have {activeCount}.
+          Cancel or finish an event, or upgrade to publish more.
+        </UpgradePrompt>
+      )}
 
       <form onSubmit={handleSubmit} className="flex flex-col gap-xl">
         <div className="bg-surface-bg rounded-corner-lg p-xl flex flex-col gap-lg">
@@ -367,9 +401,17 @@ export default function OrgCreateEvent() {
                 label="Capacity (max attendees)"
                 placeholder="e.g. 100"
                 value={capacity}
-                onChange={v => { setCapacity(v); setErrors(p => ({ ...p, capacity: '' })) }}
+                description={Number.isFinite(capLimit) ? `Up to ${formatLimit(capLimit)} on your ${plan.name} plan` : undefined}
+                onChange={v => { setCapacity(v); setErrors(p => ({ ...p, capacity: '', capacityUpgrade: false })) }}
               />
               {errors.capacity && <p className="text-video-title text-danger mt-xs">{errors.capacity}</p>}
+              {errors.capacityUpgrade && (
+                <div className="mt-xs">
+                  <UpgradePrompt limit="registrationsPerEvent" value={Number(capacity)}>
+                    Need a bigger event? Raise the capacity limit.
+                  </UpgradePrompt>
+                </div>
+              )}
             </div>
             <InputField
               label="Price"
