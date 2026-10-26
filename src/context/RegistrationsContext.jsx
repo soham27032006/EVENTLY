@@ -28,6 +28,7 @@ export function RegistrationsProvider({ children }) {
       registeredAt: new Date().toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric' }),
     }
     setRegistrations(prev => [newReg, ...prev])
+    return newReg
   }
 
   const getUserRegistrations = (email, role) =>

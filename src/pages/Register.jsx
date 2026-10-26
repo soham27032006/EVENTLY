@@ -98,7 +98,7 @@ export default function Register() {
 
     const code = generateCode()
 
-    addRegistration({
+    const newReg = addRegistration({
       eventId: event.id,
       eventSlug: event.slug,
       eventTitle: event.title,
@@ -118,7 +118,7 @@ export default function Register() {
 
     incrementRegistered(event.id)
 
-    setTicket({ code })
+    setTicket({ code, id: newReg.id })
   }
 
   return (
@@ -244,6 +244,8 @@ export default function Register() {
           event={event}
           ticketCode={ticket.code}
           registrantName={name}
+          registrationId={ticket.id}
+          registrantEmail={email.trim().toLowerCase()}
           onClose={() => { setTicket(null); navigate('/registrations') }}
         />
       )}

@@ -159,6 +159,8 @@ export default function Registrations() {
           event={getFullEvent(qrTarget)}
           ticketCode={qrTarget.ticketCode}
           registrantName={qrTarget.registrantName}
+          registrationId={qrTarget.id}
+          registrantEmail={qrTarget.registrantEmail}
           onClose={() => setQrTarget(null)}
         />
       )}

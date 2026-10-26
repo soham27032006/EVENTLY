@@ -446,3 +446,36 @@ before presenting — it is the fallback when the camera fails.
 - **README** must state plainly that Phase 1 is frontend plus a mock data
   layer and that Phase 2 adds the Express API. Never let an examiner discover
   the mock layer on their own; declare it as a design decision.
+
+---
+
+## 12. QR check-in across devices — 26 October 2026
+
+**Problem.** Registrations live only in the student's own browser, and the old
+QR held just `EVENTLY:<code>:<eventId>`. An organiser's phone had no way to
+know who a ticket belonged to.
+
+**Fix.** The QR now carries the whole ticket:
+`EVTL1.<base64url(JSON)>.<checksum>` with keys `v, eid, etitle, edate, rid,
+name, email, code, iat`. A typical seed-event ticket is ~281 characters, QR
+version 12 at error correction level M (H was too dense).
+
+- `src/utils/ticket.js` encodes, decodes and validates. Both the ticket modal
+  and the scanner use it. The FNV-1a checksum is **tamper detection only**,
+  not security: the salt ships in the bundle.
+- `/org/check-in` and `/org/events/:id/check-in` (behind `OrgRoute`) replace
+  the "Scanner — Coming Soon" modal. Camera via `getUserMedia` +
+  `BarcodeDetector`, falling back to `jsqr`; manual ticket-code entry for
+  tickets known on the scanning device.
+- Old `EVENTLY:` QRs are checked in only if the registration exists on the
+  scanning device; otherwise the attendee is asked to reopen their ticket.
+- Check-ins are a separate collection, `evently-checkins`, on the scanning
+  device (`CheckInsContext`, `useCheckIns()`), with ISO timestamps. Certificates
+  and the activity passport will read from it later.
+- `npm run dev:https` serves over a self-signed cert
+  (`@vitejs/plugin-basic-ssl`, dev only) so phones on the LAN can use the
+  camera.
+
+**Still open.** Check-ins do not leave the scanning device and the student's
+registration is not marked "Attended" until a backend exists. Details in
+`docs/qr-check-in.md`.

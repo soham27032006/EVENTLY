@@ -1,25 +1,43 @@
-import { useRef, useEffect } from 'react'
+import { useRef, useEffect, useMemo } from 'react'
 import QRCode from 'qrcode'
 import { Button, Badge } from '@figma/astraui'
 import { X, Download, CheckCircle2 } from 'lucide-react'
+import { encodeTicket } from '../utils/ticket'
 
-export default function QRTicketModal({ event, ticketCode, registrantName, onClose }) {
+export default function QRTicketModal({ event, ticketCode, registrantName, registrationId, registrantEmail, onClose }) {
   const canvasRef = useRef(null)
 
-  useEffect(() => {
-    if (canvasRef.current) {
-      QRCode.toCanvas(canvasRef.current, `EVENTLY:${ticketCode}:${event.id}`, {
-        width: 180,
-        errorCorrectionLevel: 'H',
-        margin: 0,
-      })
-    }
-  }, [ticketCode, event.id])
+  // Self-contained payload so an organiser on another device can check in from
+  // the QR alone. Memoised so iat stays fixed while the modal is open.
+  const payload = useMemo(
+    () =>
+      encodeTicket({
+        eventId: event.id,
+        eventTitle: event.title,
+        eventDate: event.date,
+        registrationId,
+        name: registrantName,
+        email: registrantEmail,
+        ticketCode,
+      }),
+    [event.id, event.title, event.date, registrationId, registrantName, registrantEmail, ticketCode],
+  )
 
-  const handleDownload = () => {
+  useEffect(() => {
     const canvas = canvasRef.current
     if (!canvas) return
-    const url = canvas.toDataURL('image/png')
+    // Level M: the full payload at level H gets too dense to scan off a phone.
+    // Rendered at 3x pixels and shown at the original 180px for sharper scans.
+    QRCode.toCanvas(canvas, payload, { width: 540, errorCorrectionLevel: 'M', margin: 0 }, () => {
+      canvas.style.width = '180px'
+      canvas.style.height = '180px'
+    })
+  }, [payload])
+
+  const handleDownload = async () => {
+    // The PNG gets its own quiet zone (margin 4); on screen the white card's
+    // padding provides it.
+    const url = await QRCode.toDataURL(payload, { width: 720, errorCorrectionLevel: 'M', margin: 4 })
     const a = document.createElement('a')
     a.href = url
     a.download = `evently-ticket-${ticketCode}.png`

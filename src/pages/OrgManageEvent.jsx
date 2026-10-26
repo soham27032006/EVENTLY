@@ -1,8 +1,10 @@
 import { useState } from 'react'
 import { useNavigate, useParams } from 'react-router-dom'
 import { Button, Badge, Tabs, Modal, Avatar } from '@figma/astraui'
-import { ArrowLeft, Users, AlertTriangle, Search } from 'lucide-react'
+import { ArrowLeft, Users, AlertTriangle, Search, ScanLine, CheckCircle2 } from 'lucide-react'
 import { useEvents } from '../context/EventsContext'
+import { useCheckIns } from '../context/CheckInsContext'
+import { formatCheckInTime } from '../utils/checkIn'
 import { statusConfig } from '../data/events'
 import { getEventCover } from '../utils/eventCover'
 
@@ -22,7 +24,6 @@ function generateAttendees(seed, count) {
       name: `${first} ${last}`,
       email: `${first.toLowerCase()}.${last.toLowerCase()}@${college}.edu.in`,
       ticket: `EVT-${(Math.abs(h) % 900000 + 100000).toString()}`,
-      checkedIn: i < Math.floor(count * 0.4),
     }
   })
 }
@@ -31,6 +32,7 @@ export default function OrgManageEvent() {
   const navigate = useNavigate()
   const { id } = useParams()
   const { events, updateEvent, deleteEvent } = useEvents()
+  const { getCheckInsForEvent, isCheckedIn } = useCheckIns()
   const [search, setSearch] = useState('')
   const [confirmDelete, setConfirmDelete] = useState(false)
   const [newStatus, setNewStatus] = useState('')
@@ -54,7 +56,15 @@ export default function OrgManageEvent() {
     a.email.toLowerCase().includes(search.toLowerCase()) ||
     a.ticket.toLowerCase().includes(search.toLowerCase())
   )
-  const checkedInCount = attendees.filter(a => a.checkedIn).length
+  // Real check-ins recorded on this device by the scanner.
+  const eventCheckIns = getCheckInsForEvent(event.id)
+  const checkedInCount = eventCheckIns.length
+  const scanPath = `/org/events/${event.id}/check-in`
+  const methodBadge = {
+    qr: { label: 'QR', variant: 'brand' },
+    manual: { label: 'Manual', variant: 'default' },
+    legacy: { label: 'Legacy QR', variant: 'secondary' },
+  }
 
   const handleStatusChange = (status) => {
     updateEvent(event.id, { status })
@@ -157,9 +167,53 @@ export default function OrgManageEvent() {
                 <p className="text-video-title text-text-tertiary">{att.email}</p>
               </div>
               <span className="text-video-title text-text-tertiary font-mono flex-shrink-0">{att.ticket}</span>
-              <Badge label={att.checkedIn ? 'Checked in' : 'Not yet'} variant={att.checkedIn ? 'success' : 'default'} />
+              {isCheckedIn(event.id, att.ticket)
+                ? <Badge label="Checked in" variant="success" />
+                : <Badge label="Not yet" variant="default" />}
             </div>
           ))
+        )}
+      </div>
+    </div>
+  )
+
+  const checkInsContent = (
+    <div className="flex flex-col gap-lg pt-lg">
+      <div className="flex items-center justify-between">
+        <div className="flex items-center gap-sm">
+          <CheckCircle2 size={16} className="text-text-secondary" />
+          <span className="text-label-sm text-text-secondary">{checkedInCount} checked in on this device</span>
+        </div>
+        <Button variant="neutral" size="small" iconStart={<ScanLine size={14} />} onClick={() => navigate(scanPath)}>
+          Scan tickets
+        </Button>
+      </div>
+
+      <div className="flex flex-col gap-xs">
+        {eventCheckIns.length === 0 ? (
+          <p className="text-label-sm text-text-secondary text-center py-xl">
+            No check-ins yet. Scan tickets at the entrance to check attendees in.
+          </p>
+        ) : (
+          eventCheckIns.map(ci => {
+            const method = methodBadge[ci.method] ?? methodBadge.qr
+            return (
+              <div
+                key={`${ci.eventId}::${ci.ticketCode}`}
+                className="flex items-center gap-lg px-lg py-md rounded-corner-md"
+                style={{ background: 'var(--surface-bg)', border: '1px solid var(--border-primary)' }}
+              >
+                <Avatar type="initial" initials={(ci.name || '?').split(' ').map(n => n[0]).join('').slice(0, 2)} size="small" shape="circle" />
+                <div className="flex-1 min-w-0">
+                  <p className="text-label-sm text-text-primary font-semibold">{ci.name}</p>
+                  <p className="text-video-title text-text-tertiary">{ci.email}</p>
+                </div>
+                <span className="text-video-title text-text-tertiary font-mono flex-shrink-0">{ci.ticketCode}</span>
+                <span className="text-video-title text-text-tertiary flex-shrink-0">{formatCheckInTime(ci.checkedInAt)}</span>
+                <Badge label={method.label} variant={method.variant} />
+              </div>
+            )
+          })
         )}
       </div>
     </div>
@@ -233,15 +287,21 @@ export default function OrgManageEvent() {
           <p className="text-label-sm text-text-secondary mb-xs">Managing event</p>
           <h1 className="text-title text-text-primary">{event.title}</h1>
         </div>
-        <Button variant="neutral" onClick={() => navigate(`/org/events/${event.id}/edit`)}>
-          Edit details
-        </Button>
+        <div className="flex items-center gap-md">
+          <Button variant="neutral" iconStart={<ScanLine size={16} />} onClick={() => navigate(scanPath)}>
+            Scan tickets
+          </Button>
+          <Button variant="neutral" onClick={() => navigate(`/org/events/${event.id}/edit`)}>
+            Edit details
+          </Button>
+        </div>
       </div>
 
       <Tabs
         tabs={[
           { id: 'overview', label: 'Overview', content: overviewContent },
           { id: 'attendees', label: `Attendees (${event.registered})`, content: attendeesContent },
+          { id: 'checkins', label: `Check-ins (${checkedInCount})`, content: checkInsContent },
           { id: 'settings', label: 'Settings', content: settingsContent },
         ]}
         defaultTab="overview"

@@ -4,8 +4,16 @@ import path from 'node:path'
 
 import siteConfiguration from './main/make/site.json'
 
-export default defineConfig(({ mode }) => {
+export default defineConfig(async ({ command, mode }) => {
   const emitSourcemaps = mode === 'development'
+  // `npm run dev:https` (mode "https") serves over TLS with a self-signed cert so
+  // phones on the LAN can test the QR scanner: browsers only allow the camera in
+  // a secure context (HTTPS or localhost), and http://<LAN-IP> is not one.
+  // The plugin is dynamic-imported only for that dev command, so `vite build`,
+  // deploy and the default `dev` script never load it. The existing 0.0.0.0 host
+  // below already exposes the server on the LAN.
+  const useHttps = command === 'serve' && mode === 'https'
+  const devHttpsPlugins = useHttps ? [(await import('@vitejs/plugin-basic-ssl')).default()] : []
 
   return {
     base: process.env.FIGMA_PUBLIC_URL ? `${process.env.FIGMA_PUBLIC_URL}/` : '/',
@@ -19,6 +27,7 @@ export default defineConfig(({ mode }) => {
       figmaErrorOverlayReplay(),
       figmaReactRefreshBoundaryFallback(),
       figmaMakeKitPlugin({ storiesGlob: '/src/**/*.stories.{js,jsx}' }),
+      ...devHttpsPlugins,
     ],
     resolve: {
       alias: {

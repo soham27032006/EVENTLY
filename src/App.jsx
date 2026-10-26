@@ -3,6 +3,7 @@ import { ThemeProvider } from '@figma/astraui'
 import { AuthProvider } from './context/AuthContext'
 import { EventsProvider } from './context/EventsContext'
 import { RegistrationsProvider } from './context/RegistrationsContext'
+import { CheckInsProvider } from './context/CheckInsContext'
 import ProtectedRoute from './components/ProtectedRoute'
 import OrgRoute from './components/OrgRoute'
 import Layout from './components/Layout'
@@ -19,6 +20,7 @@ import Activity from './pages/Activity'
 import OrgDashboard from './pages/OrgDashboard'
 import OrgCreateEvent from './pages/OrgCreateEvent'
 import OrgManageEvent from './pages/OrgManageEvent'
+import OrgCheckIn from './pages/OrgCheckIn'
 import Settings from './pages/Settings'
 
 export default function App() {
@@ -27,6 +29,7 @@ export default function App() {
       <AuthProvider>
         <EventsProvider>
           <RegistrationsProvider>
+            <CheckInsProvider>
             <BrowserRouter>
               <Routes>
                 <Route path="/login" element={<Login />} />
@@ -48,6 +51,8 @@ export default function App() {
                           <Route path="/org/events/create" element={<OrgRoute><OrgCreateEvent /></OrgRoute>} />
                           <Route path="/org/events/:id/edit" element={<OrgRoute><OrgCreateEvent /></OrgRoute>} />
                           <Route path="/org/events/:id/manage" element={<OrgRoute><OrgManageEvent /></OrgRoute>} />
+                          <Route path="/org/events/:id/check-in" element={<OrgRoute><OrgCheckIn /></OrgRoute>} />
+                          <Route path="/org/check-in" element={<OrgRoute><OrgCheckIn /></OrgRoute>} />
                           <Route path="/org/events" element={<OrgRoute><OrgDashboard /></OrgRoute>} />
                         </Routes>
                       </Layout>
@@ -56,6 +61,7 @@ export default function App() {
                 />
               </Routes>
             </BrowserRouter>
+            </CheckInsProvider>
           </RegistrationsProvider>
         </EventsProvider>
       </AuthProvider>

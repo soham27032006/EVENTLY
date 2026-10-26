@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { Button, Badge, Modal } from '@figma/astraui'
-import { Plus, CalendarDays, Users, TrendingUp, Ticket, Edit2, Trash2, Settings, Eye, ScanLine, QrCode } from 'lucide-react'
+import { Plus, CalendarDays, Users, TrendingUp, Ticket, Edit2, Trash2, Settings, Eye, ScanLine } from 'lucide-react'
 import { useAuth } from '../context/AuthContext'
 import { useEvents } from '../context/EventsContext'
 import { statusConfig } from '../data/events'
@@ -27,7 +27,6 @@ export default function OrgDashboard() {
   const { user } = useAuth()
   const { getEventsByOrganiser, deleteEvent } = useEvents()
   const [deleteTarget, setDeleteTarget] = useState(null)
-  const [scannerOpen, setScannerOpen] = useState(false)
 
   const myEvents = user ? getEventsByOrganiser(user.email) : []
   const totalRegistered = myEvents.reduce((sum, e) => sum + e.registered, 0)
@@ -58,7 +57,7 @@ export default function OrgDashboard() {
           <Button
             variant="neutral"
             iconStart={<ScanLine size={16} />}
-            onClick={() => setScannerOpen(true)}
+            onClick={() => navigate('/org/check-in')}
           >
             Scan Ticket
           </Button>
@@ -206,36 +205,6 @@ export default function OrgDashboard() {
           </div>
         </div>
       )}
-
-      <Modal
-        isOpen={scannerOpen}
-        onClose={() => setScannerOpen(false)}
-        title="Scan Student Ticket"
-        size="medium"
-        footer={
-          <div className="flex items-center justify-end w-full">
-            <Button variant="neutral" onClick={() => setScannerOpen(false)}>Close</Button>
-          </div>
-        }
-      >
-        {/* Live camera scanning is deferred to a later phase — no backend exists yet to
-            validate scans, so we show a neutral coming-soon placeholder instead of
-            requesting device camera access. */}
-        <div className="flex flex-col items-center text-center gap-lg py-2xl px-lg">
-          <div
-            className="rounded-corner-lg p-xl flex items-center justify-center"
-            style={{ background: 'var(--brand-tertiary)' }}
-          >
-            <QrCode size={32} className="text-brand-primary" />
-          </div>
-          <div className="flex flex-col gap-xs" style={{ maxWidth: 340 }}>
-            <p className="text-title text-text-primary font-semibold">Scanner — Coming Soon</p>
-            <p className="text-label-sm text-text-secondary" style={{ lineHeight: 1.6 }}>
-              Live QR scanning will be available in the next phase. For now, use manual check-in.
-            </p>
-          </div>
-        </div>
-      </Modal>
 
       <Modal
         isOpen={deleteTarget !== null}
