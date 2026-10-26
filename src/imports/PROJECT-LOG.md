@@ -479,3 +479,83 @@ version 12 at error correction level M (H was too dense).
 **Still open.** Check-ins do not leave the scanning device and the student's
 registration is not marked "Attended" until a backend exists. Details in
 `docs/qr-check-in.md`.
+
+## 13. Certificates and Activity Passport — 26 October 2026
+
+**Problem.** Check-ins live only on the organiser's scanning device, so the
+student's device never learns it attended anything. Certificates and a
+transcript had nothing trustworthy to read from on the student side.
+
+**Fix.** The organiser issues a self-contained certificate from the real
+check-in record and hands it over as a link/QR; the student imports it.
+
+- `src/utils/certificate.js`: `EVCT1.<base64url(JSON)>.<checksum>` with keys
+  `v, cid, eid, etitle, edate, ecat, name, email, code, cin, iss, by`, reusing
+  `clip` / base64url / `checksum` now exported from `ticket.js` (no copies).
+  Same 40-char / 60-byte truncation on code points. A typical payload is 338
+  characters; the verify URL is QR version 15 at level M. The checksum is
+  **integrity only**, not proof of authenticity (salt ships in the bundle);
+  signed verification is Phase 3. The UI says so on the modal and /verify.
+- `cid` is deterministic (`EVC-` + checksum of `eid|code`): the same
+  attendance always gets the same id, so re-issuing and student dedupe agree.
+  32-bit ceiling noted with a `ponytail:` comment.
+- Organiser device: `CheckInsContext` gains `issueCertificate` /
+  `getIssuedCertificate` and `evently-issued-certificates`. Issuing refuses
+  anyone without a check-in; re-issuing returns the stored certificate.
+  Manage event → Check-ins tab has "Issue certificate" per row and "Issue to
+  all checked-in". `CertificateModal` shows preview, verify QR, Copy link,
+  Share, Download PNG and a full-screen QR.
+- `/verify` is public: Valid, Confirmed (only on the device holding the
+  check-in + issued record) and Invalid states, print-to-A4, and "Add to my
+  Activity Passport" with login return (router state, same-origin only),
+  email-mismatch block and organiser hide.
+- Student device: `CertificatesContext` (`useCertificates()`,
+  `evently-certificates`), scoped by student email, deduped by cid, payloads
+  re-validated on every load.
+- `/passport` (sidebar "Passport", Settings → Profile → Activity Passport):
+  transcript from imported certificates, summary, unverified "Awaiting
+  certificate" list from past registrations, Print transcript. Print styles
+  in `src/index.css` (`@media print`, light tokens forced, sidebar hidden).
+
+**Evidence (implementation step).**
+
+- `npm run build`: passes (only the known `[PLUGIN_TIMINGS]` / >500 kB chunk
+  warnings). `Select-String dist/assets/*.js` for `__eventlyScan`,
+  `basic-ssl`, `certificate.check`, `node:assert`: 0 matches.
+- `node src/utils/certificate.check.js`: `certificate.js self-check passed`
+  (round-trip; one changed character in the middle/end of the base64 part and
+  in the checksum → `tampered`; ticket payload → `unrecognised`; empty,
+  `EVCT2`, 1025 chars, forged cid with a valid checksum → rejected; Hindi
+  `अनन्या कृष्णमूर्ति वेंकटरमन सुब्रमण्यम` and `'🎉'.repeat(30)` names ≤40 code points,
+  ≤60 bytes, prefix of the input, no lone surrogates, emoji → exactly 15;
+  same input with a different `issuedAt` → same cid, different payload).
+- Ticket regression one-liner: `ticket ok function function`.
+- Smoke run on the dev server (isolated browser context): logged-out /verify
+  shows "Integrity check passed"; Add → `/login/student` → sign in → back on
+  the same URL with the hash; import → "In your passport", 1 stored entry;
+  /passport lists it with summary 1 / Tech · 1. As organiser with a seeded
+  check-in: Issue certificate opens the modal, link equals
+  `origin + '/verify#c=' + stored payload`; "Issue to all checked-in" twice →
+  still 1 record, same cid and payload, note "Issued 0 new certificates. 1
+  already issued."; the same link shows "Confirmed by issuer's check-in
+  record" with no passport button. No console errors or warnings.
+
+**Still open.** No sync, revoke or edit; the deployed host's handling of
+direct `/verify` loads can't be checked from this repo (see
+`docs/certificates.md`, "Deep links on the deployed site").
+**Review fixes (iteration 2).**
+- "Confirmed" now also requires the link's payload to equal the payload this
+  device issued (`getIssuedCertificate(...)?.payload === payload.trim()`). The
+  salt is public, so an edited name/title/check-in time with a recomputed
+  checksum kept the same cid and used to show as Confirmed.
+- `decodeCertificate` rejects `etitle`, `name`, `ecat`, `by` beyond the 40/60
+  cap (`clip(s) === s.trim()`), so a minted payload can't overflow the card.
+- The issued store drops entries whose `cid` disagrees with the payload or
+  with `certificateId(eventId, ticketCode)` on load.
+- `CertificateModal`: `ponytail:` note on QR-only Download PNG; closing the
+  full-screen QR returns focus to "Show QR full-screen".
+- Evidence: `node src/utils/certificate.check.js` → `certificate.js self-check
+  passed` (new asserts: 300-char name with valid cid + checksum → `malformed`;
+  a genuine cut ending on a space still decodes). Doc example payload decodes
+  `ok: true`. `npm run build` passes (known warnings only). dist grep for
+  `__eventlyScan`, `basic-ssl`, `certificate.check`, `node:assert`: 0 matches.

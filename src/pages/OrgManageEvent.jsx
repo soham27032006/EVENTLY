@@ -1,9 +1,11 @@
 import { useState } from 'react'
 import { useNavigate, useParams } from 'react-router-dom'
 import { Button, Badge, Tabs, Modal, Avatar } from '@figma/astraui'
-import { ArrowLeft, Users, AlertTriangle, Search, ScanLine, CheckCircle2 } from 'lucide-react'
+import { ArrowLeft, Users, AlertTriangle, Search, ScanLine, CheckCircle2, Award } from 'lucide-react'
+import { useAuth } from '../context/AuthContext'
 import { useEvents } from '../context/EventsContext'
 import { useCheckIns } from '../context/CheckInsContext'
+import CertificateModal from '../components/CertificateModal'
 import { formatCheckInTime } from '../utils/checkIn'
 import { statusConfig } from '../data/events'
 import { getEventCover } from '../utils/eventCover'
@@ -32,10 +34,13 @@ export default function OrgManageEvent() {
   const navigate = useNavigate()
   const { id } = useParams()
   const { events, updateEvent, deleteEvent } = useEvents()
-  const { getCheckInsForEvent, isCheckedIn } = useCheckIns()
+  const { user } = useAuth()
+  const { getCheckInsForEvent, isCheckedIn, issueCertificate, getIssuedCertificate } = useCheckIns()
   const [search, setSearch] = useState('')
   const [confirmDelete, setConfirmDelete] = useState(false)
   const [newStatus, setNewStatus] = useState('')
+  const [certPayload, setCertPayload] = useState(null)
+  const [issueNote, setIssueNote] = useState('')
 
   const event = events.find(e => e.id === id)
 
@@ -64,6 +69,27 @@ export default function OrgManageEvent() {
     qr: { label: 'QR', variant: 'brand' },
     manual: { label: 'Manual', variant: 'default' },
     legacy: { label: 'Legacy QR', variant: 'secondary' },
+  }
+
+  // issueCertificate itself refuses anyone without a check-in on this device.
+  const issueArgs = { category: event.category, issuerName: user?.name ?? '' }
+  const issueFor = (ci) => {
+    const res = issueCertificate(event.id, ci.ticketCode, issueArgs)
+    if (res.ok) setCertPayload(res.record.payload)
+    else setIssueNote(`Couldn't issue a certificate to ${ci.name || ci.ticketCode}: the check-in record is incomplete.`)
+  }
+  const closeCertificate = () => setCertPayload(null)
+  const issueAll = () => {
+    let created = 0
+    let existing = 0
+    for (const ci of eventCheckIns) {
+      if (!isCheckedIn(event.id, ci.ticketCode)) continue
+      const res = issueCertificate(event.id, ci.ticketCode, issueArgs)
+      if (res.ok) res.created ? created++ : existing++
+    }
+    setIssueNote(
+      `Issued ${created} new certificate${created === 1 ? '' : 's'}. ${existing} already issued.`
+    )
   }
 
   const handleStatusChange = (status) => {
@@ -184,10 +210,16 @@ export default function OrgManageEvent() {
           <CheckCircle2 size={16} className="text-text-secondary" />
           <span className="text-label-sm text-text-secondary">{checkedInCount} checked in on this device</span>
         </div>
-        <Button variant="neutral" size="small" iconStart={<ScanLine size={14} />} onClick={() => navigate(scanPath)}>
-          Scan tickets
-        </Button>
+        <div className="flex items-center gap-sm">
+          <Button variant="neutral" size="small" iconStart={<Award size={14} />} disabled={checkedInCount === 0} onClick={issueAll}>
+            Issue to all checked-in
+          </Button>
+          <Button variant="neutral" size="small" iconStart={<ScanLine size={14} />} onClick={() => navigate(scanPath)}>
+            Scan tickets
+          </Button>
+        </div>
       </div>
+      {issueNote && <p className="text-label-sm text-text-secondary" role="status">{issueNote}</p>}
 
       <div className="flex flex-col gap-xs">
         {eventCheckIns.length === 0 ? (
@@ -197,6 +229,7 @@ export default function OrgManageEvent() {
         ) : (
           eventCheckIns.map(ci => {
             const method = methodBadge[ci.method] ?? methodBadge.qr
+            const issued = getIssuedCertificate(event.id, ci.ticketCode)
             return (
               <div
                 key={`${ci.eventId}::${ci.ticketCode}`}
@@ -211,6 +244,26 @@ export default function OrgManageEvent() {
                 <span className="text-video-title text-text-tertiary font-mono flex-shrink-0">{ci.ticketCode}</span>
                 <span className="text-video-title text-text-tertiary flex-shrink-0">{formatCheckInTime(ci.checkedInAt)}</span>
                 <Badge label={method.label} variant={method.variant} />
+                {isCheckedIn(event.id, ci.ticketCode) && (issued ? (
+                  <Button
+                    variant="subtle"
+                    size="small"
+                    aria-label={`View certificate for ${ci.name}`}
+                    onClick={() => setCertPayload(issued.payload)}
+                  >
+                    View certificate
+                  </Button>
+                ) : (
+                  <Button
+                    variant="neutral"
+                    size="small"
+                    iconStart={<Award size={14} />}
+                    aria-label={`Issue certificate to ${ci.name}`}
+                    onClick={() => issueFor(ci)}
+                  >
+                    Issue certificate
+                  </Button>
+                ))}
               </div>
             )
           })
@@ -324,6 +377,8 @@ export default function OrgManageEvent() {
           and all {event.registered} registrations. This action cannot be undone.
         </p>
       </Modal>
+
+      {certPayload && <CertificateModal payload={certPayload} onClose={closeCertificate} />}
     </div>
   )
 }

@@ -5,6 +5,7 @@
 // Format: EVTL1.<base64url(UTF-8 JSON)>.<checksum>
 // JSON keys (kept short so the QR stays scannable off a phone screen):
 //   v, eid, etitle, edate, rid, name, email, code, iat (unix seconds)
+// clip/base64url/checksum are also used by certificate.js.
 
 export const TICKET_PREFIX = 'EVTL1'
 export const LEGACY_PREFIX = 'EVENTLY:'
@@ -17,7 +18,7 @@ export const MAX_TEXT_BYTES = 60
 const TICKET_VERSION = 1
 const CHECKSUM_SALT = 'evently-ticket|'
 
-function clip(s) {
+export function clip(s) {
   const encoder = new TextEncoder()
   let out = ''
   let chars = 0
@@ -32,14 +33,14 @@ function clip(s) {
   return out
 }
 
-function toBase64Url(text) {
+export function toBase64Url(text) {
   const bytes = new TextEncoder().encode(text)
   let binary = ''
   for (const b of bytes) binary += String.fromCharCode(b)
   return btoa(binary).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '')
 }
 
-function fromBase64Url(b64) {
+export function fromBase64Url(b64) {
   const padded = b64.replace(/-/g, '+').replace(/_/g, '/') + '==='.slice((b64.length + 3) % 4)
   const binary = atob(padded)
   const bytes = Uint8Array.from(binary, (c) => c.charCodeAt(0))
@@ -51,7 +52,7 @@ function fromBase64Url(b64) {
 // corrupted QR codes. Real protection needs a server-side signature (out of scope).
 // The hash covers the transmitted base64url text, which encodes every field, so a
 // one-character edit anywhere in the payload is rejected.
-function checksum(text) {
+export function checksum(text) {
   const input = CHECKSUM_SALT + text
   let h = 0x811c9dc5
   for (let i = 0; i < input.length; i++) {
@@ -86,7 +87,7 @@ export function encodeTicket({
   return `${body}.${checksum(body)}`
 }
 
-const isNonEmptyString = (x) => typeof x === 'string' && x.length > 0
+export const isNonEmptyString = (x) => typeof x === 'string' && x.length > 0
 
 export function validateTicketFields(obj) {
   return (

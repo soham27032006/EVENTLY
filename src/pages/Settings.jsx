@@ -1,7 +1,7 @@
 import { useAuth } from '../context/AuthContext'
 import { useNavigate } from 'react-router-dom'
-import { Badge } from '@figma/astraui'
-import { User, Mail, Shield, LogOut } from 'lucide-react'
+import { Badge, Button } from '@figma/astraui'
+import { User, Mail, Shield, LogOut, Award } from 'lucide-react'
 
 export default function Settings() {
   const { user, logout } = useAuth()
@@ -79,6 +79,16 @@ export default function Settings() {
               <p className="text-label-sm text-text-primary capitalize">{user.role}</p>
             </div>
           </div>
+          {user.role === 'student' && (
+            <div className="flex items-center gap-lg py-md" style={{ borderTop: '1px solid var(--border-primary)' }}>
+              <Award size={16} className="text-text-tertiary flex-shrink-0" />
+              <div className="flex-1">
+                <p className="text-video-title text-text-tertiary">Activity Passport</p>
+                <p className="text-label-sm text-text-primary">Your verified event transcript</p>
+              </div>
+              <Button variant="subtle" size="small" onClick={() => navigate('/passport')}>Open</Button>
+            </div>
+          )}
         </div>
       </div>
 

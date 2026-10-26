@@ -58,7 +58,7 @@ Stored on the scanning device in `localStorage['evently-checkins']` by `src/cont
   checkedInAt /* ISO string */, method /* 'qr' | 'manual' | 'legacy' */ }
 ```
 
-Records are unique per `eventId` + `ticketCode`. `useCheckIns()` exposes `checkIns`, `addCheckIn`, `getCheckIn`, `isCheckedIn(eventId, ticketCode)`, `getCheckInsForEvent(eventId)` and `getCheckInsForEmail(email)`. Future certificates and the activity passport are meant to read from these.
+Records are unique per `eventId` + `ticketCode`. `useCheckIns()` exposes `checkIns`, `addCheckIn`, `getCheckIn`, `isCheckedIn(eventId, ticketCode)`, `getCheckInsForEvent(eventId)` and `getCheckInsForEmail(email)`. Certificates are issued from these records; see `docs/certificates.md`.
 
 ## Testing on two phones over HTTPS
 

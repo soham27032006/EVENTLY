@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { useNavigate } from 'react-router-dom'
+import { useNavigate, useLocation } from 'react-router-dom'
 import { Button, Checkbox } from '@figma/astraui'
 import { InputField } from '../components/fields'
 import {
@@ -20,6 +20,7 @@ const PERKS = [
 export default function StudentLogin() {
   const navigate = useNavigate()
   const { login } = useAuth()
+  const from = useLocation().state?.from
   const saved = getSavedEmail()
   const [name, setName] = useState('')
   const [email, setEmail] = useState(saved)
@@ -32,7 +33,9 @@ export default function StudentLogin() {
     if (!validateEmail(email)) errs.email = 'Enter a valid .edu.in email (e.g. you@college.edu.in)'
     if (Object.keys(errs).length) { setErrors(errs); return }
     login({ name: name.trim(), email: email.trim().toLowerCase(), role: 'student' })
-    navigate('/')
+    // Return target comes from router state (set by /verify), not a query param,
+    // so a crafted link can't redirect off-site. Same-origin paths only.
+    navigate(typeof from === 'string' && from.startsWith('/') && !from.startsWith('//') ? from : '/')
   }
 
   return (

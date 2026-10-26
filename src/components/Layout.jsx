@@ -1,7 +1,7 @@
 import { useState, useRef, useEffect } from 'react'
 import { useNavigate, useLocation } from 'react-router-dom'
 import { SidebarNavigation, SidebarButton, Avatar, Tooltip } from '@figma/astraui'
-import { Home, CalendarDays, BookOpen, Folder, Settings, Plus, LayoutDashboard, LogOut } from 'lucide-react'
+import { Home, CalendarDays, BookOpen, Folder, Settings, Plus, LayoutDashboard, LogOut, Award } from 'lucide-react'
 import { useAuth } from '../context/AuthContext'
 
 export default function Layout({ children }) {
@@ -19,6 +19,7 @@ export default function Layout({ children }) {
     { key: '/events',        icon: CalendarDays,   label: 'Browse Events' },
     { key: '/registrations', icon: BookOpen,        label: 'My Tickets' },
     { key: '/activity',      icon: Folder,          label: 'Activity' },
+    { key: '/passport',      icon: Award,           label: 'Passport' },
   ]
 
   const organiserNav = [

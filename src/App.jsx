@@ -4,6 +4,7 @@ import { AuthProvider } from './context/AuthContext'
 import { EventsProvider } from './context/EventsContext'
 import { RegistrationsProvider } from './context/RegistrationsContext'
 import { CheckInsProvider } from './context/CheckInsContext'
+import { CertificatesProvider } from './context/CertificatesContext'
 import ProtectedRoute from './components/ProtectedRoute'
 import OrgRoute from './components/OrgRoute'
 import Layout from './components/Layout'
@@ -22,6 +23,8 @@ import OrgCreateEvent from './pages/OrgCreateEvent'
 import OrgManageEvent from './pages/OrgManageEvent'
 import OrgCheckIn from './pages/OrgCheckIn'
 import Settings from './pages/Settings'
+import Verify from './pages/Verify'
+import Passport from './pages/Passport'
 
 export default function App() {
   return (
@@ -30,11 +33,13 @@ export default function App() {
         <EventsProvider>
           <RegistrationsProvider>
             <CheckInsProvider>
+            <CertificatesProvider>
             <BrowserRouter>
               <Routes>
                 <Route path="/login" element={<Login />} />
                 <Route path="/login/student" element={<StudentLogin />} />
                 <Route path="/login/organiser" element={<OrganiserLogin />} />
+                <Route path="/verify" element={<Verify />} />
                 <Route
                   path="/*"
                   element={
@@ -47,6 +52,7 @@ export default function App() {
                           <Route path="/events/:slug/register" element={<Register />} />
                           <Route path="/registrations" element={<Registrations />} />
                           <Route path="/activity" element={<Activity />} />
+                          <Route path="/passport" element={<Passport />} />
                           <Route path="/settings" element={<Settings />} />
                           <Route path="/org/events/create" element={<OrgRoute><OrgCreateEvent /></OrgRoute>} />
                           <Route path="/org/events/:id/edit" element={<OrgRoute><OrgCreateEvent /></OrgRoute>} />
@@ -61,6 +67,7 @@ export default function App() {
                 />
               </Routes>
             </BrowserRouter>
+            </CertificatesProvider>
             </CheckInsProvider>
           </RegistrationsProvider>
         </EventsProvider>

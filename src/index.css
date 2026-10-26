@@ -258,3 +258,22 @@ select:focus {
   background: linear-gradient(90deg, var(--org-accent) 0%, var(--org-accent-strong) 100%);
 }
 
+
+/* -- Print: certificate (/verify) and passport transcript ----- */
+@media print {
+  @page { size: A4; margin: 14mm; }
+  /* Paper is white: force the kit's light tokens even in dark mode. */
+  :root, .dark {
+    --text-primary: #000000d9; --text-secondary: #00000080; --text-tertiary: #0000004d;
+    --surface-bg: #fff; --bg-faint: #00000005; --border-primary: #00000026; --border-secondary: #0000000d;
+    --brand-tertiary: #fff;
+  }
+  html, body, .bg-brand-tertiary { background: #fff !important; }
+  .no-print { display: none !important; }
+  /* Layout is a fixed-height shell with a scrolling <main>; let it flow across sheets and drop the sidebar. */
+  .h-screen:has(.print-area) { display: block !important; height: auto !important; overflow: visible !important; }
+  .h-screen:has(.print-area) > nav { display: none !important; }
+  main:has(.print-area) { overflow: visible !important; }
+  .print-area, .print-area * { animation: none !important; box-shadow: none !important; transform: none !important; }
+  .print-keep { break-inside: avoid; }
+}
