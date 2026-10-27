@@ -158,7 +158,7 @@ export default function OrgManageEvent() {
 
   const overviewContent = (
     <div className="flex flex-col gap-xl pt-lg">
-      <div className="flex gap-xl">
+      <div className="manage-overview flex gap-xl">
         <div className="rounded-corner-lg overflow-hidden flex-shrink-0 relative" style={{ width: 200, height: 130 }}>
           <img src={getEventCover(event)} alt={event.title} style={{ position: 'absolute', inset: 0, width: '100%', height: '100%', objectFit: 'cover', display: 'block' }} />
         </div>
@@ -174,7 +174,7 @@ export default function OrgManageEvent() {
         </div>
       </div>
 
-      <div className="grid gap-lg" style={{ gridTemplateColumns: 'repeat(4, 1fr)' }}>
+      <div className="manage-stat-grid grid gap-lg">
         {[
           { label: 'Registered', value: event.registered },
           { label: 'Capacity', value: event.capacity },
@@ -211,7 +211,7 @@ export default function OrgManageEvent() {
 
   const attendeesContent = (
     <div className="flex flex-col gap-lg pt-lg">
-      <div className="flex items-center justify-between">
+      <div className="flex flex-wrap gap-sm items-center justify-between">
         <div className="flex items-center gap-sm">
           <Users size={16} className="text-text-secondary" />
           <span className="text-label-sm text-text-secondary">{filtered.length} attendees</span>
@@ -250,7 +250,7 @@ export default function OrgManageEvent() {
           filtered.map(att => (
             <div
               key={att.id}
-              className="flex items-center gap-lg px-lg py-md rounded-corner-md"
+              className="flex flex-wrap items-center gap-lg px-lg py-md rounded-corner-md"
               style={{ background: 'var(--surface-bg)', border: '1px solid var(--border-primary)' }}
             >
               <Avatar type="initial" initials={att.name.split(' ').map(n => n[0]).join('').slice(0, 2)} size="small" shape="circle" />
@@ -271,12 +271,12 @@ export default function OrgManageEvent() {
 
   const checkInsContent = (
     <div className="flex flex-col gap-lg pt-lg">
-      <div className="flex items-center justify-between">
+      <div className="flex flex-wrap gap-sm items-center justify-between">
         <div className="flex items-center gap-sm">
           <CheckCircle2 size={16} className="text-text-secondary" />
           <span className="text-label-sm text-text-secondary">{checkedInCount} checked in on this device</span>
         </div>
-        <div className="flex items-center gap-sm">
+        <div className="flex flex-wrap items-center gap-sm">
           <Button
             variant="neutral"
             size="small"
@@ -349,7 +349,7 @@ export default function OrgManageEvent() {
             return (
               <div
                 key={`${ci.eventId}::${ci.ticketCode}`}
-                className="flex items-center gap-lg px-lg py-md rounded-corner-md"
+                className="flex flex-wrap items-center gap-lg px-lg py-md rounded-corner-md"
                 style={{ background: 'var(--surface-bg)', border: '1px solid var(--border-primary)' }}
               >
                 <Avatar type="initial" initials={(ci.name || '?').split(' ').map(n => n[0]).join('').slice(0, 2)} size="small" shape="circle" />
@@ -457,12 +457,12 @@ export default function OrgManageEvent() {
         </button>
       </div>
 
-      <div className="flex items-start justify-between">
+      <div className="flex flex-wrap gap-lg items-start justify-between">
         <div>
           <p className="text-label-sm text-text-secondary mb-xs">Managing event</p>
           <h1 className="text-title text-text-primary">{event.title}</h1>
         </div>
-        <div className="flex items-center gap-md">
+        <div className="flex flex-wrap items-center gap-md">
           <Button variant="neutral" iconStart={<ScanLine size={16} />} onClick={() => navigate(scanPath)}>
             Scan tickets
           </Button>
@@ -473,6 +473,7 @@ export default function OrgManageEvent() {
       </div>
 
       <Tabs
+        className="manage-tabs"
         tabs={[
           { id: 'overview', label: 'Overview', content: overviewContent },
           { id: 'attendees', label: `Attendees (${event.registered})`, content: attendeesContent },
