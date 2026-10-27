@@ -86,6 +86,11 @@ export default function Register() {
 
   const handleSubmit = (ev) => {
     ev.preventDefault()
+    // The detail page disables Register for full events; this URL must not bypass that.
+    if (event.status === 'full' || event.registered >= event.capacity) {
+      setErrors(p => ({ ...p, agreed: 'This event is full.' }))
+      return
+    }
     if (!validate()) return
 
     const alreadyRegistered = registrations.some(
