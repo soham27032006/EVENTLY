@@ -34,6 +34,13 @@ export default function QRTicketModal({ event, ticketCode, registrantName, regis
     })
   }, [payload])
 
+  // Escape closes the modal, like CertificateModal.
+  useEffect(() => {
+    const onKey = (e) => { if (e.key === 'Escape') onClose() }
+    document.addEventListener('keydown', onKey)
+    return () => document.removeEventListener('keydown', onKey)
+  }, [onClose])
+
   const handleDownload = async () => {
     // The PNG gets its own quiet zone (margin 4); on screen the white card's
     // padding provides it.
@@ -49,6 +56,9 @@ export default function QRTicketModal({ event, ticketCode, registrantName, regis
       <div
         className="modal-content bg-surface-bg rounded-corner-lg overflow-hidden"
         style={{ width: 'min(90vw, 420px)' }}
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="ticket-modal-title"
         onClick={(e) => e.stopPropagation()}
       >
         <div className="bg-brand-tertiary px-xl py-xl text-center border-b border-border-secondary">
@@ -60,7 +70,7 @@ export default function QRTicketModal({ event, ticketCode, registrantName, regis
           <div className="flex justify-center mb-md animate-scale-in">
             <CheckCircle2 size={40} className="text-brand-primary" />
           </div>
-          <h2 className="text-heading text-text-primary">You're registered!</h2>
+          <h2 id="ticket-modal-title" className="text-heading text-text-primary">You're registered!</h2>
           <p className="text-label-sm text-text-secondary mt-xs">
             Show this QR code at the entrance
           </p>
