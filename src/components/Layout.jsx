@@ -99,6 +99,7 @@ export default function Layout({ children }) {
                 icon={<Settings size={22} strokeWidth={1.5} aria-hidden="true" focusable="false" />}
                 onClick={() => navigate('/settings')}
                 active={pathname === '/settings'}
+                aria-label="Settings"
               />
             </Tooltip>
 
@@ -117,6 +118,7 @@ export default function Layout({ children }) {
             <SidebarButton
               icon={<Icon size={22} strokeWidth={1.5} aria-hidden="true" focusable="false" />}
               active={activeKey === key}
+              aria-label={label}
               onClick={() => navigate(key)}
             />
           </Tooltip>
