@@ -52,7 +52,7 @@ export default function EventDetail() {
           <span className="text-label-sm">All events</span>
         </button>
 
-        <div className="grid gap-2xl" style={{ gridTemplateColumns: '1fr 320px' }}>
+        <div className="detail-layout grid gap-2xl">
           <div className="flex flex-col gap-xl">
             <div className="relative rounded-corner-lg overflow-hidden animate-fade-up" style={{ aspectRatio: '16/9' }}>
               {slides.map((src, i) => (
@@ -94,7 +94,7 @@ export default function EventDetail() {
             </div>
 
             {event.photos.length > 0 && (
-              <div className="flex gap-md animate-fade-up delay-100">
+              <div className="flex flex-wrap gap-md animate-fade-up delay-100">
                 {event.photos.map((photo, i) => (
                   <button
                     key={i}

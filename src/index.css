@@ -266,6 +266,10 @@ select:focus {
 @media (max-width: 1023px) {
   .register-layout { grid-template-columns: minmax(0, 1fr); }
 }
+.detail-layout { grid-template-columns: minmax(0, 1fr) 320px; }
+@media (max-width: 767px) {
+  .detail-layout { grid-template-columns: minmax(0, 1fr); }
+}
 
 /* -- Print: certificate (/verify) and passport transcript ----- */
 @media print {
