@@ -1,9 +1,10 @@
-import { Navigate } from 'react-router-dom'
+import { Navigate, useLocation } from 'react-router-dom'
 import { useAuth } from '../context/AuthContext'
 
 export default function OrgRoute({ children }) {
   const { user } = useAuth()
-  if (!user) return <Navigate to="/login" replace />
+  const { pathname, search, hash } = useLocation()
+  if (!user) return <Navigate to="/login" replace state={{ from: pathname + search + hash }} />
   if (user.role !== 'organiser') return <Navigate to="/" replace />
   return <>{children}</>
 }

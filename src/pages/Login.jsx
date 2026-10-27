@@ -1,8 +1,10 @@
-import { useNavigate } from 'react-router-dom'
+import { useNavigate, useLocation } from 'react-router-dom'
 import { ArrowRight, GraduationCap, CalendarPlus } from 'lucide-react'
 
 export default function Login() {
   const navigate = useNavigate()
+  // Forward the return target (state.from from the route guards) to the role login.
+  const { state } = useLocation()
 
   return (
     // h-screen, not min-h-screen: the photo panel must match the viewport so the
@@ -73,7 +75,7 @@ export default function Login() {
 
           <button
             className="bg-surface-bg rounded-corner-lg border border-border-primary p-xl flex items-start gap-lg text-left card-lift hover:border-border-selected transition-colors animate-fade-up delay-100"
-            onClick={() => navigate('/login/student')}
+            onClick={() => navigate('/login/student', { state })}
           >
             <div
               className="rounded-corner-md p-md flex-shrink-0"
@@ -92,7 +94,7 @@ export default function Login() {
 
           <button
             className="bg-surface-bg rounded-corner-lg border border-border-primary p-xl flex items-start gap-lg text-left card-lift hover:border-border-selected transition-colors animate-fade-up delay-200"
-            onClick={() => navigate('/login/organiser')}
+            onClick={() => navigate('/login/organiser', { state })}
           >
             <div
               className="rounded-corner-md p-md flex-shrink-0"
