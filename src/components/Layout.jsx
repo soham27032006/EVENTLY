@@ -1,7 +1,7 @@
 import { useState, useRef, useEffect } from 'react'
 import { useNavigate, useLocation } from 'react-router-dom'
 import { SidebarNavigation, SidebarButton, Avatar, Tooltip } from '@figma/astraui'
-import { Home, CalendarDays, BookOpen, Folder, Settings, Plus, LayoutDashboard, LogOut, Award } from 'lucide-react'
+import { Home, CalendarDays, BookOpen, Folder, Settings, Plus, LayoutDashboard, LogOut, Award, User } from 'lucide-react'
 import { useAuth } from '../context/AuthContext'
 
 export default function Layout({ children }) {
@@ -11,6 +11,8 @@ export default function Layout({ children }) {
   const [settled] = useState(true)
   const [showProfile, setShowProfile] = useState(false)
   const profileRef = useRef(null)
+  const avatarRef = useRef(null)
+  const firstItemRef = useRef(null)
 
   const isOrganiser = user?.role === 'organiser'
 
@@ -53,13 +55,31 @@ export default function Layout({ children }) {
         setShowProfile(false)
       }
     }
+    // Escape closes the menu and returns focus to the avatar.
+    const onKey = (e) => {
+      if (e.key !== 'Escape') return
+      setShowProfile(false)
+      avatarRef.current?.focus()
+    }
     document.addEventListener('mousedown', handler)
-    return () => document.removeEventListener('mousedown', handler)
+    document.addEventListener('keydown', onKey)
+    // Focus the first item when the menu opens.
+    firstItemRef.current?.focus()
+    return () => {
+      document.removeEventListener('mousedown', handler)
+      document.removeEventListener('keydown', onKey)
+    }
   }, [showProfile])
 
   const handleSignOut = () => {
+    setShowProfile(false)
     logout()
     navigate('/login')
+  }
+
+  const handleViewProfile = () => {
+    setShowProfile(false)
+    navigate('/settings')
   }
 
   return (
@@ -69,6 +89,9 @@ export default function Layout({ children }) {
           <div className="relative flex flex-col items-center gap-sm" ref={profileRef}>
             {showProfile && (
               <div
+                id="profile-menu"
+                role="menu"
+                aria-label="Profile"
                 className="absolute bottom-full mb-sm left-0 rounded-corner-lg shadow-lg z-50 overflow-hidden animate-fade-up"
                 style={{
                   background: 'var(--surface-bg)',
@@ -76,7 +99,7 @@ export default function Layout({ children }) {
                   width: 200,
                 }}
               >
-                <div className="px-lg py-md border-b border-border-secondary">
+                <div role="presentation" className="px-lg py-md border-b border-border-secondary">
                   <p className="text-label-sm text-text-primary font-semibold truncate">{user?.name}</p>
                   <p className="text-video-title text-text-tertiary truncate">{user?.email}</p>
                   <p className="text-video-title mt-xs" style={{ color: isOrganiser ? 'var(--brand-primary)' : 'var(--success)' }}>
@@ -84,6 +107,16 @@ export default function Layout({ children }) {
                   </p>
                 </div>
                 <button
+                  ref={firstItemRef}
+                  role="menuitem"
+                  className="w-full flex items-center gap-md px-lg py-md text-label-sm text-text-primary hover:bg-brand-tertiary transition-colors"
+                  onClick={handleViewProfile}
+                >
+                  <User size={14} />
+                  View profile
+                </button>
+                <button
+                  role="menuitem"
                   className="w-full flex items-center gap-md px-lg py-md text-label-sm hover:bg-brand-tertiary transition-colors"
                   style={{ color: 'var(--danger)' }}
                   onClick={handleSignOut}
@@ -104,9 +137,14 @@ export default function Layout({ children }) {
             </Tooltip>
 
             <button
+              ref={avatarRef}
               onClick={() => setShowProfile(p => !p)}
-              className="rounded-full focus:outline-none hover:opacity-90 transition-opacity"
+              className="rounded-full hover:opacity-90 transition-opacity"
               title="Profile & sign out"
+              aria-label="Profile & sign out"
+              aria-haspopup="menu"
+              aria-expanded={showProfile}
+              aria-controls="profile-menu"
             >
               <Avatar type="initial" initials={initials} size="medium" shape="circle" />
             </button>
