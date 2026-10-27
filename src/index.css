@@ -259,6 +259,14 @@ select:focus {
 }
 
 
+/* ── Page grids that must collapse on narrow screens ───────────
+   Inline grid-template-columns can't take a media query, so the
+   column layouts live here. Desktop columns are unchanged. */
+.register-layout { grid-template-columns: minmax(0, 1fr) 520px; }
+@media (max-width: 1023px) {
+  .register-layout { grid-template-columns: minmax(0, 1fr); }
+}
+
 /* -- Print: certificate (/verify) and passport transcript ----- */
 @media print {
   @page { size: A4; margin: 14mm; }

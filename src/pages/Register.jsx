@@ -139,7 +139,7 @@ export default function Register() {
 
         {/* Left-aligned like the event detail page instead of a centred column,
             so the back link and the form share one edge. */}
-        <div className="grid gap-2xl" style={{ gridTemplateColumns: '1fr 520px', maxWidth: 1480 }}>
+        <div className="register-layout grid gap-2xl" style={{ maxWidth: 1480 }}>
           <div className="flex flex-col gap-xl">
             <div className="animate-fade-up">
               <h1 className="text-title text-text-primary">Register for event</h1>
@@ -201,7 +201,7 @@ export default function Register() {
               </div>
 
               <div className="animate-fade-up delay-400">
-                <ButtonGroup align="end">
+                <ButtonGroup align="end" className="flex-wrap">
                   <Button variant="neutral" type="button" onClick={() => navigate(`/events/${slug}`)}>
                     Cancel
                   </Button>
