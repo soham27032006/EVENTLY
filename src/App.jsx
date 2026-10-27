@@ -27,6 +27,7 @@ import Settings from './pages/Settings'
 import Verify from './pages/Verify'
 import Passport from './pages/Passport'
 import Pricing from './pages/Pricing'
+import NotFound from './pages/NotFound'
 
 export default function App() {
   return (
@@ -64,6 +65,7 @@ export default function App() {
                           <Route path="/org/events/:id/check-in" element={<OrgRoute><OrgCheckIn /></OrgRoute>} />
                           <Route path="/org/check-in" element={<OrgRoute><OrgCheckIn /></OrgRoute>} />
                           <Route path="/org/events" element={<OrgRoute><OrgDashboard /></OrgRoute>} />
+                          <Route path="*" element={<NotFound />} />
                         </Routes>
                       </Layout>
                     </ProtectedRoute>
