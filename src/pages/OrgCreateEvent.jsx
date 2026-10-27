@@ -249,6 +249,16 @@ export default function OrgCreateEvent() {
     }
   }
 
+  // An unknown id must not fall through to the create path on save.
+  if (isEdit && !existing) {
+    return (
+      <div className="p-2xl flex flex-col items-center gap-lg text-center">
+        <p className="text-label text-text-primary">Event not found.</p>
+        <Button variant="neutral" onClick={() => navigate('/org/events')}>Back to dashboard</Button>
+      </div>
+    )
+  }
+
   return (
     <div className="p-2xl max-w-3xl mx-auto flex flex-col gap-xl animate-fade-up">
       <div className="flex items-center gap-lg">
