@@ -146,9 +146,12 @@ export default function StudentLogin() {
             </p>
           </div>
 
-          <form onSubmit={handleSubmit} className="flex flex-col gap-lg">
+          {/* noValidate: the custom .edu.in message replaces the browser's type=email tooltip */}
+          <form onSubmit={handleSubmit} noValidate className="flex flex-col gap-lg">
             <InputField
               label="Full name"
+              name="name"
+              autoComplete="name"
               placeholder="e.g. Sara Mehta"
               prefix={<User size={15} />}
               value={name}
@@ -158,6 +161,9 @@ export default function StudentLogin() {
 
             <InputField
               label="University email"
+              name="email"
+              type="email"
+              autoComplete="email"
               placeholder="you@college.edu.in"
               prefix={<Mail size={15} />}
               value={email}

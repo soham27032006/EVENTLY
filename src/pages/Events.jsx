@@ -51,6 +51,7 @@ export default function Events() {
           <div className="flex-1">
             <SearchComponent
               value={search}
+              type="search"
               name="search"
               aria-label="Search events"
               placeholder="Search events…"

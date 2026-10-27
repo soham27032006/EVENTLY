@@ -207,6 +207,7 @@ export default function Landing() {
         <div className="flex flex-col gap-lg mb-xl animate-fade-up delay-100">
           <SearchComponent
             value={search}
+            type="search"
             name="search"
             aria-label="Search events"
             placeholder="Search events…"
