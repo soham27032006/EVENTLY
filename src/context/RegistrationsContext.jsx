@@ -10,8 +10,8 @@ const RegistrationsContext = createContext({
 export function RegistrationsProvider({ children }) {
   const [registrations, setRegistrations] = useState(() => {
     try {
-      const stored = localStorage.getItem('evently-registrations')
-      return stored ? JSON.parse(stored) : []
+      const stored = JSON.parse(localStorage.getItem('evently-registrations'))
+      return Array.isArray(stored) ? stored : []
     } catch {
       return []
     }
