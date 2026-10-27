@@ -1,10 +1,17 @@
-import { useState } from 'react'
+import { useState, useEffect } from 'react'
 import { IconButton } from '@figma/astraui'
 import { X, ChevronLeft, ChevronRight } from 'lucide-react'
 
 export default function PhotoModal({ photos, initialIndex = 0, title, onClose }) {
   const safePhotos = Array.isArray(photos) && photos.length > 0 ? photos : null
   const [idx, setIdx] = useState(initialIndex)
+
+  // Escape closes the gallery, like the other modals.
+  useEffect(() => {
+    const onKey = (e) => { if (e.key === 'Escape') onClose() }
+    document.addEventListener('keydown', onKey)
+    return () => document.removeEventListener('keydown', onKey)
+  }, [onClose])
 
   if (!safePhotos) return null
 
