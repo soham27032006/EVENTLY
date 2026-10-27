@@ -294,6 +294,15 @@ select:focus {
 @media (max-width: 480px) {
   .stat-grid { grid-template-columns: minmax(0, 1fr); }
 }
+/* Browse Events search + sort row */
+.events-sort { width: 200px; }
+@media (max-width: 640px) {
+  .events-toolbar { flex-direction: column; align-items: stretch; }
+  .events-sort { width: 100%; }
+  /* Landing stats bar: one stat per row (the dividers are inline styles) */
+  .landing-stats { grid-template-columns: minmax(0, 1fr); row-gap: var(--spacing-lg, 16px); }
+  .landing-stats > * { border-left: none !important; }
+}
 /* Passport summary cards (screen only: the printed transcript keeps 3 columns) */
 .passport-summary { grid-template-columns: repeat(3, 1fr); }
 @media screen and (max-width: 640px) {

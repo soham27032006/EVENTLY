@@ -47,7 +47,7 @@ export default function Events() {
       </div>
 
       <div className="flex flex-col gap-lg mb-xl animate-fade-up delay-100">
-        <div className="flex gap-xl items-end">
+        <div className="events-toolbar flex gap-xl items-end">
           <div className="flex-1">
             <SearchComponent
               value={search}
@@ -58,7 +58,7 @@ export default function Events() {
               onSearch={setSearch}
             />
           </div>
-          <div style={{ width: 200 }}>
+          <div className="events-sort">
             <SelectField
               label="Sort by"
               options={SORT_OPTIONS}
@@ -94,7 +94,7 @@ export default function Events() {
           </Button>
         </div>
       ) : (
-        <div className="grid gap-xl" style={{ gridTemplateColumns: 'repeat(auto-fill, minmax(320px, 1fr))' }}>
+        <div className="grid gap-xl" style={{ gridTemplateColumns: 'repeat(auto-fill, minmax(min(320px, 100%), 1fr))' }}>
           {filtered.map((event, i) => {
             const sc = statusConfig[event.status] ?? statusConfig.open
             const pct = event.capacity > 0 ? Math.round((event.registered / event.capacity) * 100) : 0

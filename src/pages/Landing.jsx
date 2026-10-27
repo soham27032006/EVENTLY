@@ -162,7 +162,7 @@ export default function Landing() {
         }}
       >
         <div
-          className="grid grid-cols-4"
+          className="landing-stats grid grid-cols-4"
           style={{
             padding: '18px 8px', borderRadius: 18,
             background: 'rgba(16,12,40,0.82)', border: '1px solid var(--border-primary)',
@@ -228,7 +228,7 @@ export default function Landing() {
             <p className="text-label-sm text-text-secondary">No events match your search.</p>
           </div>
         ) : (
-          <div className="grid gap-xl" style={{ gridTemplateColumns: 'repeat(auto-fill, minmax(320px, 1fr))' }}>
+          <div className="grid gap-xl" style={{ gridTemplateColumns: 'repeat(auto-fill, minmax(min(320px, 100%), 1fr))' }}>
             {filtered.map((event, i) => {
               const sc = statusConfig[event.status]
               const pct = Math.round((event.registered / event.capacity) * 100)
