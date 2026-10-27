@@ -48,7 +48,7 @@ export default function OrgDashboard() {
 
   return (
     <div className="p-2xl max-w-6xl mx-auto flex flex-col gap-2xl animate-fade-up">
-      <div className="flex items-start justify-between">
+      <div className="flex flex-wrap gap-lg items-start justify-between">
         <div>
           <p className="text-label-sm text-text-secondary mb-xs">Welcome back,</p>
           <h1 className="text-title text-text-primary">{user?.name}</h1>
@@ -56,7 +56,7 @@ export default function OrgDashboard() {
             <p className="text-label-sm text-text-tertiary mt-xs">{user.club}</p>
           )}
         </div>
-        <div className="flex items-center gap-md">
+        <div className="flex flex-wrap items-center gap-md">
           <Button variant="neutral" iconStart={<Crown size={16} />} onClick={() => navigate('/pricing')}>
             {plan.name} plan
           </Button>
@@ -77,7 +77,7 @@ export default function OrgDashboard() {
         </div>
       </div>
 
-      <div className="grid grid-cols-2 gap-lg" style={{ gridTemplateColumns: 'repeat(4, 1fr)' }}>
+      <div className="stat-grid grid gap-lg">
         <StatCard icon={CalendarDays} label="My Events" value={String(myEvents.length)} sub="total created" />
         <StatCard icon={Users} label="Total Registrations" value={String(totalRegistered)} sub={`across ${myEvents.length} ${myEvents.length === 1 ? 'event' : 'events'}`} />
         <StatCard icon={TrendingUp} label="Live Events" value={String(liveEvents)} sub="open for registration" />
@@ -114,12 +114,12 @@ export default function OrgDashboard() {
               return (
                 <div
                   key={event.id}
-                  className="bg-surface-bg rounded-corner-lg overflow-hidden flex"
+                  className="org-event-row bg-surface-bg rounded-corner-lg overflow-hidden flex"
                   style={{ border: '1px solid var(--border-primary)' }}
                 >
                   {/* no fixed height: the thumb stretches to the row height so it
                       never leaves a gap under the image */}
-                  <div className="flex-shrink-0 relative overflow-hidden self-stretch" style={{ width: 120, minHeight: 90 }}>
+                  <div className="org-event-thumb flex-shrink-0 relative overflow-hidden self-stretch">
                     <img
                       src={getEventCover(event)}
                       alt={event.title}
@@ -127,8 +127,8 @@ export default function OrgDashboard() {
                     />
                   </div>
 
-                  <div className="flex-1 flex items-center gap-xl p-lg min-w-0">
-                    <div className="flex-1 min-w-0">
+                  <div className="org-event-body flex-1 flex items-center gap-xl p-lg min-w-0">
+                    <div className="org-event-title flex-1 min-w-0">
                       <div className="flex items-center gap-sm mb-xs flex-wrap">
                         <Badge label={config.label} variant={config.variant} />
                         <Badge label={event.category} variant="default" />
@@ -195,7 +195,7 @@ export default function OrgDashboard() {
       {myEvents.length === 0 && (
         <div className="bg-surface-bg rounded-corner-lg p-xl" style={{ border: '1px solid var(--border-primary)' }}>
           <h3 className="text-label text-text-primary font-semibold mb-md">Getting started as an organiser</h3>
-          <div className="grid gap-md" style={{ gridTemplateColumns: 'repeat(3, 1fr)' }}>
+          <div className="getting-started-grid grid gap-md">
             {[
               { icon: Plus, title: 'Create an event', desc: 'Fill in the event details and publish it for students to discover.' },
               { icon: Users, title: 'Manage registrations', desc: 'See who registered and monitor your event capacity in real time.' },
