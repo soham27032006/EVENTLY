@@ -270,6 +270,10 @@ select:focus {
 @media (max-width: 767px) {
   .detail-layout { grid-template-columns: minmax(0, 1fr); }
 }
+.plan-grid { grid-template-columns: repeat(3, 1fr); }
+@media (max-width: 767px) {
+  .plan-grid { grid-template-columns: minmax(0, 1fr); }
+}
 
 /* -- Print: certificate (/verify) and passport transcript ----- */
 @media print {

@@ -136,7 +136,7 @@ export default function Pricing() {
         )}
         {note && <p className="text-label-sm text-text-primary" role="status">{note}</p>}
 
-        <div className="grid gap-lg" style={{ gridTemplateColumns: 'repeat(3, 1fr)' }}>
+        <div className="plan-grid grid gap-lg">
           {PLAN_ORDER.map(id => {
             const plan = PLANS[id]
             const isCurrent = isOrganiser && current.id === id
