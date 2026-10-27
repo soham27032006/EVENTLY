@@ -44,7 +44,7 @@ export default function Passport() {
   return (
     <div className="p-2xl max-w-4xl mx-auto flex flex-col gap-2xl animate-fade-up">
       <div className="print-area flex flex-col gap-2xl">
-        <div className="flex items-start justify-between gap-lg">
+        <div className="flex flex-wrap items-start justify-between gap-lg">
           <div>
             <h1 className="text-title text-text-primary">Activity Passport</h1>
             <p className="text-label-sm text-text-secondary mt-xs">
@@ -81,7 +81,7 @@ export default function Passport() {
           </div>
         ) : (
           <>
-            <div className="grid gap-lg" style={{ gridTemplateColumns: 'repeat(3, 1fr)' }}>
+            <div className="passport-summary grid gap-lg">
               {[
                 { icon: TrendingUp, label: 'Events attended', value: certificates.length },
                 { icon: CalendarDays, label: 'First event', value: first.eventTitle, sub: first.eventDate },

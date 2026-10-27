@@ -294,6 +294,11 @@ select:focus {
 @media (max-width: 480px) {
   .stat-grid { grid-template-columns: minmax(0, 1fr); }
 }
+/* Passport summary cards (screen only: the printed transcript keeps 3 columns) */
+.passport-summary { grid-template-columns: repeat(3, 1fr); }
+@media screen and (max-width: 640px) {
+  .passport-summary { grid-template-columns: minmax(0, 1fr); }
+}
 /* Manage event overview stats */
 .manage-stat-grid { grid-template-columns: repeat(4, 1fr); }
 @media (max-width: 640px) {
