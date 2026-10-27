@@ -6,11 +6,18 @@ const AuthContext = createContext({
   logout: () => {},
 })
 
+// Pages read user.name / user.email / user.role as strings, so anything else
+// in storage (e.g. {} or 42) is treated as signed out instead of crashing.
+const isValidSession = (u) =>
+  !!u && typeof u === 'object' &&
+  typeof u.name === 'string' && typeof u.email === 'string' &&
+  (u.role === 'student' || u.role === 'organiser')
+
 export function AuthProvider({ children }) {
   const [user, setUser] = useState(() => {
     try {
-      const stored = localStorage.getItem('evently-session')
-      return stored ? JSON.parse(stored) : null
+      const stored = JSON.parse(localStorage.getItem('evently-session'))
+      return isValidSession(stored) ? stored : null
     } catch {
       return null
     }
