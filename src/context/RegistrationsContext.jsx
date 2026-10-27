@@ -18,7 +18,12 @@ export function RegistrationsProvider({ children }) {
   })
 
   useEffect(() => {
-    localStorage.setItem('evently-registrations', JSON.stringify(registrations))
+    try {
+      localStorage.setItem('evently-registrations', JSON.stringify(registrations))
+    } catch {
+      // Quota hit: keep the registrations in memory rather than crashing the app.
+      console.warn('Could not persist registrations: storage full.')
+    }
   }, [registrations])
 
   const addRegistration = (reg) => {
