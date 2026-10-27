@@ -8,6 +8,10 @@ import PhotoModal from '../components/PhotoModal'
 import { PriorityBadge } from '../components/PlanGate'
 import { useState, useEffect } from 'react'
 
+// "Campus Music Society" → "CM", "Robotics" → "R", missing → "?"
+const organiserInitials = (name) =>
+  (name ?? '').trim().split(/\s+/).filter(w => /^[\p{L}\p{N}]/u.test(w)).slice(0, 2).map(w => w[0].toUpperCase()).join('') || '?'
+
 export default function EventDetail() {
   const { slug } = useParams()
   const navigate = useNavigate()
@@ -171,7 +175,9 @@ export default function EventDetail() {
               </div>
 
               <div className="flex items-center gap-md pt-xs border-t border-border-secondary">
-                <Avatar type="initial" initials={event.organizer.slice(0, 2)} size="small" shape="circle" />
+                <span role="img" aria-label={event.organizer || 'Organiser'}>
+                  <Avatar type="initial" initials={organiserInitials(event.organizer)} size="small" shape="circle" />
+                </span>
                 <div>
                   <p className="text-video-title text-text-tertiary">Organised by</p>
                   <p className="text-label-sm text-text-primary">{event.organizer}</p>
