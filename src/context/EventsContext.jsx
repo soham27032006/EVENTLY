@@ -13,8 +13,8 @@ const EventsContext = createContext({
 export function EventsProvider({ children }) {
   const [orgEvents, setOrgEvents] = useState(() => {
     try {
-      const stored = localStorage.getItem('evently-org-events')
-      return stored ? JSON.parse(stored) : []
+      const stored = JSON.parse(localStorage.getItem('evently-org-events'))
+      return Array.isArray(stored) ? stored : []
     } catch {
       return []
     }
