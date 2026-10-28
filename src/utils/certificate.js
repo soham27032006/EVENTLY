@@ -30,6 +30,28 @@ export function certificateId(eventId, ticketCode) {
   return `EVC-${checksum(`cert|${eid}|${code}`).toUpperCase()}`
 }
 
+// Award / personalised certificates (optional keys t:'award', aw, an, dsg).
+// One award per attendee per event, so re-issuing replaces it (same cid).
+// Payloads without `t` are attendance certificates, so older links still verify.
+export function awardCertificateId(eventId, ticketCode) {
+  const eid = String(eventId ?? '').trim()
+  const code = String(ticketCode ?? '').trim().toUpperCase()
+  return `EVA-${checksum(`award|${eid}|${code}`).toUpperCase()}`
+}
+
+export const AWARD_PRESETS = ['1st place', '2nd place', '3rd place', 'Winner', 'Runner-up', 'Best Design', 'Special mention']
+
+// Seal colour for an award title: gold, silver, bronze, or purple.
+export function awardTier(title) {
+  const t = String(title ?? '').toLowerCase()
+  if (/\b(1st|first)\b|winner|champion|gold/.test(t)) return 'gold'
+  if (/\b(2nd|second)\b|runner|silver/.test(t)) return 'silver'
+  if (/\b(3rd|third)\b|bronze/.test(t)) return 'bronze'
+  return 'purple'
+}
+
+const DESIGN_ID_RE = /^[A-Za-z0-9-]{1,40}$/
+
 export function encodeCertificate({
   eventId,
   eventTitle,
@@ -41,12 +63,24 @@ export function encodeCertificate({
   checkedInAt,
   issuedAt = Date.now(),
   issuerName,
+  awardTitle,
+  awardNote,
+  designId,
 }) {
   const eid = String(eventId ?? '').trim()
   const code = String(ticketCode ?? '').trim().toUpperCase()
+  const aw = clip(awardTitle)
+  const award = aw
+    ? {
+        t: 'award',
+        aw,
+        ...(clip(awardNote) ? { an: clip(awardNote) } : {}),
+        ...(DESIGN_ID_RE.test(String(designId ?? '')) ? { dsg: String(designId) } : {}),
+      }
+    : {}
   const json = JSON.stringify({
     v: CERT_VERSION,
-    cid: certificateId(eid, code),
+    cid: aw ? awardCertificateId(eid, code) : certificateId(eid, code),
     eid,
     etitle: clip(eventTitle),
     edate: String(eventDate ?? '').trim(),
@@ -57,6 +91,7 @@ export function encodeCertificate({
     cin: toSeconds(checkedInAt),
     iss: toSeconds(issuedAt),
     by: clip(issuerName),
+    ...award,
   })
   const body = `${CERT_PREFIX}.${toBase64Url(json)}`
   return `${body}.${checksum(body)}`
@@ -84,7 +119,19 @@ function validFields(o) {
     fitsClip(o.by) &&
     Number.isFinite(o.cin) &&
     Number.isFinite(o.iss) &&
-    o.cid === certificateId(o.eid, o.code)
+    validKind(o)
+  )
+}
+
+function validKind(o) {
+  if (o.t === undefined) return o.cid === certificateId(o.eid, o.code)
+  return (
+    o.t === 'award' &&
+    isNonEmptyString(o.aw) &&
+    fitsClip(o.aw) &&
+    (o.an === undefined || (isNonEmptyString(o.an) && fitsClip(o.an))) &&
+    (o.dsg === undefined || (typeof o.dsg === 'string' && DESIGN_ID_RE.test(o.dsg))) &&
+    o.cid === awardCertificateId(o.eid, o.code)
   )
 }
 
@@ -129,6 +176,10 @@ export function decodeCertificate(raw) {
       checkedInAt: o.cin * 1000,
       issuedAt: o.iss * 1000,
       issuer: o.by,
+      type: o.t === 'award' ? 'award' : 'attendance',
+      awardTitle: o.aw ?? '',
+      awardNote: o.an ?? '',
+      designId: o.dsg ?? '',
     },
   }
 }

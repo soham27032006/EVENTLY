@@ -80,7 +80,10 @@ export default function CertificateModal({ payload, onClose }) {
 
   const handleShare = async () => {
     try {
-      await navigator.share({ title: 'Evently certificate', text: `${cert.name} attended ${cert.eventTitle}`, url: verifyUrl })
+      const text = cert.type === 'award'
+        ? `${cert.name} was awarded ${cert.awardTitle} at ${cert.eventTitle}`
+        : `${cert.name} attended ${cert.eventTitle}`
+      await navigator.share({ title: 'Evently certificate', text, url: verifyUrl })
     } catch (err) {
       if (err?.name !== 'AbortError') setCopyNote("Couldn't share, copy the link instead")
     }
@@ -118,7 +121,12 @@ export default function CertificateModal({ payload, onClose }) {
           <div className="flex justify-center mb-md animate-scale-in">
             <Award size={40} className="text-brand-primary" />
           </div>
-          <h2 id="certificate-modal-title" className="text-heading text-text-primary">Certificate of attendance</h2>
+          <h2 id="certificate-modal-title" className="text-heading text-text-primary">
+            {cert.type === 'award' ? 'Certificate of achievement' : 'Certificate of attendance'}
+          </h2>
+          {cert.type === 'award' && (
+            <p className="text-label text-brand-primary font-semibold mt-xs">{cert.awardTitle}</p>
+          )}
           <p className="text-label-sm text-text-secondary mt-xs">
             The attendee scans this QR or opens the link to verify and save it
           </p>

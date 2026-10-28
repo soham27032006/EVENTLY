@@ -1,18 +1,21 @@
-import { useState, useId } from 'react'
+import { useState, useId, useRef, useEffect } from 'react'
 import { useNavigate, useParams } from 'react-router-dom'
 import { Button, Badge } from '@figma/astraui'
-import { InputField, TextareaField } from '../components/fields'
 import AnalogTimePicker, { parseTime } from '../components/AnalogTimePicker'
-import { ArrowLeft, ChevronDown, CalendarDays, Save, ImagePlus, X } from 'lucide-react'
+import {
+  ArrowRight, ChevronDown, ChevronUp, ChevronLeft, ChevronRight, CalendarDays, MapPin, Tag, Upload, Plus, X,
+  Bold, Italic, List, Link, Users, Type, FileText, LayoutGrid, Eye, Lightbulb, CircleCheck, Megaphone,
+} from 'lucide-react'
 import { useAuth } from '../context/AuthContext'
 import { useEvents } from '../context/EventsContext'
 import { usePlan } from '../context/SubscriptionContext'
 import { UpgradePrompt } from '../components/PlanGate'
 import { countActiveEvents, isActiveEvent, formatLimit } from '../utils/subscription'
 import { CATEGORIES } from '../data/events'
+import { richText, markdownToHtml, htmlToMarkdown } from '../utils/richText'
 
 const CATEGORY_COVERS = {
-  Music:  'https://images.unsplash.com/photo-1501386761578-eaa54b0de7a0?w=1200&q=85',
+  Music:  'https://images.unsplash.com/photo-1470229722913-7c0e2dbbafd3?w=1200&q=85',
   Tech:   'https://images.unsplash.com/photo-1504384308090-c894fdcc538d?w=1200&q=85',
   Arts:   'https://images.unsplash.com/photo-1561070791-2526d30994b5?w=1200&q=85',
   Sports: 'https://images.unsplash.com/photo-1571019614242-c5c5dee9f50b?w=1200&q=85',
@@ -21,23 +24,20 @@ const CATEGORY_COVERS = {
   All:    'https://images.unsplash.com/photo-1523240795612-9a054b0db644?w=1200&q=85',
 }
 
-function NativeSelect({ label, value, options, onChange }) {
+function NativeSelect({ label, value, options, onChange, icon: Icon, required }) {
   const id = useId()
   return (
-    <div className="flex flex-col gap-xs">
-      <label htmlFor={id} className="text-label-sm text-text-primary font-medium">{label}</label>
-      <div className="relative">
+    <div className="ce-field">
+      <label htmlFor={id} className="ce-label">{label}{required && <span className="ce-req" aria-hidden="true"> *</span>}</label>
+      <div className="ce-control">
+        {Icon && <Icon size={16} className="ce-icon" aria-hidden="true" />}
         <select
           id={id}
           name={id}
           value={value}
           onChange={e => onChange(e.target.value)}
-          className="w-full rounded-corner-md px-md py-sm pr-10 text-label-sm text-text-primary appearance-none"
-          style={{
-            background: 'var(--surface-bg)',
-            border: '1px solid var(--border-primary)',
-            outline: 'none',
-          }}
+          className="ce-input"
+          aria-required={required || undefined}
         >
           {options.map(o => (
             <option key={o.value} value={o.value}>{o.label}</option>
@@ -45,6 +45,7 @@ function NativeSelect({ label, value, options, onChange }) {
         </select>
         <ChevronDown
           size={14}
+          aria-hidden="true"
           className="text-text-tertiary pointer-events-none absolute"
           style={{ right: 12, top: '50%', transform: 'translateY(-50%)' }}
         />
@@ -70,26 +71,87 @@ const toISODate = (display) => {
   return `${t.getFullYear()}-${String(t.getMonth() + 1).padStart(2, '0')}-${String(t.getDate()).padStart(2, '0')}`
 }
 
-function DateField({ label, value, onChange, min }) {
+// Local YYYY-MM-DD (toISOString would shift the day across timezones).
+const ymd = (d) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`
+const parseYmd = (s) => { const [y, m, d] = String(s).split('-').map(Number); return y ? new Date(y, m - 1, d) : null }
+
+// Custom calendar popover: the native date picker popup can't be styled.
+function DateField({ label, value, onChange, min, required }) {
   const id = useId()
+  const wrapRef = useRef(null)
+  const [open, setOpen] = useState(false)
+  const selected = parseYmd(value)
+  const [view, setView] = useState(() => { const d = selected ?? new Date(); return new Date(d.getFullYear(), d.getMonth(), 1) })
+  const today = ymd(new Date())
+
+  useEffect(() => {
+    if (!open) return
+    const onDown = (e) => { if (!wrapRef.current?.contains(e.target)) setOpen(false) }
+    const onKey = (e) => { if (e.key === 'Escape') setOpen(false) }
+    document.addEventListener('mousedown', onDown)
+    document.addEventListener('keydown', onKey)
+    return () => { document.removeEventListener('mousedown', onDown); document.removeEventListener('keydown', onKey) }
+  }, [open])
+
+  const y = view.getFullYear(), m = view.getMonth()
+  const lead = new Date(y, m, 1).getDay()
+  const days = Array.from({ length: 42 }, (_, i) => new Date(y, m, i - lead + 1))
+  const pick = (s) => { onChange(s); setOpen(false) }
+  const shift = (n) => setView(new Date(y, m + n, 1))
+
   return (
-    <div className="flex flex-col gap-xs">
-      <label htmlFor={id} className="text-label-sm text-text-primary font-medium">{label}</label>
-      <input
-        id={id}
-        name={id}
-        type="date"
-        value={value}
-        min={min}
-        onChange={e => onChange(e.target.value)}
-        className="w-full rounded-corner-md px-md py-sm text-label-sm text-text-primary"
-        style={{
-          background: 'var(--surface-bg)',
-          border: '1px solid var(--border-primary)',
-          outline: 'none',
-          colorScheme: 'dark',
-        }}
-      />
+    <div className="ce-field" ref={wrapRef} style={{ position: 'relative' }}>
+      <label htmlFor={id} className="ce-label">{label}{required && <span className="ce-req" aria-hidden="true"> *</span>}</label>
+      <div className="ce-control">
+        <CalendarDays size={16} className="ce-icon" aria-hidden="true" />
+        <button
+          id={id}
+          type="button"
+          className="ce-input ce-date-btn"
+          aria-haspopup="dialog"
+          aria-expanded={open}
+          aria-required={required || undefined}
+          onClick={() => { if (selected) setView(new Date(selected.getFullYear(), selected.getMonth(), 1)); setOpen(o => !o) }}
+        >
+          {selected
+            ? selected.toLocaleDateString('en-GB', { weekday: 'short', day: 'numeric', month: 'short', year: 'numeric' })
+            : <span className="ce-date-ph">Select date</span>}
+        </button>
+      </div>
+
+      {open && (
+        <div className="ce-cal" role="dialog" aria-label="Choose date">
+          <div className="ce-cal-head">
+            <button type="button" className="ce-cal-nav" aria-label="Previous month" onClick={() => shift(-1)}><ChevronLeft size={16} aria-hidden="true" /></button>
+            <span className="ce-cal-title">{view.toLocaleDateString('en-GB', { month: 'long', year: 'numeric' })}</span>
+            <button type="button" className="ce-cal-nav" aria-label="Next month" onClick={() => shift(1)}><ChevronRight size={16} aria-hidden="true" /></button>
+          </div>
+          <div className="ce-cal-grid">
+            {['Su', 'Mo', 'Tu', 'We', 'Th', 'Fr', 'Sa'].map(d => <span key={d} className="ce-cal-wd">{d}</span>)}
+            {days.map(d => {
+              const s = ymd(d)
+              const disabled = Boolean(min) && s < min
+              return (
+                <button
+                  key={s}
+                  type="button"
+                  disabled={disabled}
+                  aria-pressed={s === value}
+                  aria-label={d.toLocaleDateString('en-GB', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' })}
+                  className={`ce-cal-day${d.getMonth() !== m ? ' is-out' : ''}${s === today ? ' is-today' : ''}${s === value ? ' is-sel' : ''}`}
+                  onClick={() => pick(s)}
+                >
+                  {d.getDate()}
+                </button>
+              )
+            })}
+          </div>
+          <div className="ce-cal-foot">
+            <button type="button" className="ce-cal-link" onClick={() => pick('')}>Clear</button>
+            <button type="button" className="ce-cal-link" disabled={Boolean(min) && today < min} onClick={() => pick(today)}>Today</button>
+          </div>
+        </div>
+      )}
     </div>
   )
 }
@@ -107,6 +169,9 @@ export default function OrgCreateEvent() {
 
   const isEdit = Boolean(id)
   const existing = id ? events.find(e => e.id === id) : undefined
+  // UI-only state for the description toolbar and the tips card.
+  const descRef = useRef(null)
+  const [tipsOpen, setTipsOpen] = useState(true)
 
   // Plan limits are checked only when an action would raise the count; events
   // already over a limit (after a downgrade) are never touched.
@@ -128,6 +193,10 @@ export default function OrgCreateEvent() {
   const [capacity, setCapacity] = useState(String(existing?.capacity ?? 50))
   const [price, setPrice]       = useState(existing?.price ?? 'Free')
   const [description, setDescription] = useState(existing?.description ?? '')
+  // Fill the contentEditable description once (edit mode prefill).
+  useEffect(() => {
+    if (descRef.current) descRef.current.innerHTML = markdownToHtml(description)
+  }, []) // eslint-disable-line react-hooks/exhaustive-deps
   const [tags, setTags]         = useState(existing?.tags.join(', ') ?? '')
   const [coverImage, setCoverImage] = useState(existing?.coverPhoto ?? '')
   const [errors, setErrors]     = useState({})
@@ -277,27 +346,55 @@ export default function OrgCreateEvent() {
     )
   }
 
-  return (
-    <div className="p-2xl max-w-3xl mx-auto flex flex-col gap-xl animate-fade-up">
-      <div className="flex items-center gap-lg">
-        <button
-          className="flex items-center gap-sm text-text-secondary hover:text-text-primary transition-colors"
-          onClick={() => navigate(-1)}
-        >
-          <ArrowLeft size={16} />
-          <span className="text-label-sm">Back</span>
-        </button>
-      </div>
+  const isFree = price === 'Free'
+  const presetCovers = [...new Set(Object.values(CATEGORY_COVERS))]
 
-      <div className="flex items-start justify-between">
-        <div>
-          <div className="flex items-center gap-sm mb-xs">
-            <div className="rounded-corner-sm p-sm" style={{ background: 'var(--brand-tertiary)' }}>
-              <CalendarDays size={16} className="text-brand-primary" />
-            </div>
-            <span className="text-label-sm text-text-secondary">{isEdit ? 'Edit event' : 'New event'}</span>
-          </div>
-          <h1 className="text-title text-text-primary">{isEdit ? 'Edit event details' : 'Create a new event'}</h1>
+  // Description is a contentEditable box (so bold/italic/list/link show while
+  // typing); state keeps the markdown subset from utils/richText.
+  // ponytail: document.execCommand is deprecated but still supported by every
+  // browser and needs no editor dependency; swap for a library if it ever breaks.
+  const syncDesc = () => {
+    if (!descRef.current) return
+    setDescription(htmlToMarkdown(descRef.current)); setErrors(p => ({ ...p, description: '' }))
+  }
+  const formatDesc = (kind) => {
+    const el = descRef.current
+    if (!el) return
+    el.focus()
+    if (kind === 'bold') document.execCommand('bold')
+    else if (kind === 'italic') document.execCommand('italic')
+    else if (kind === 'list') document.execCommand('insertUnorderedList')
+    else {
+      const url = window.prompt('Link URL', 'https://')?.trim()
+      if (!url || !/^(https?:\/\/|mailto:)/i.test(url)) return
+      if (window.getSelection()?.isCollapsed) document.execCommand('insertText', false, url)
+      if (!window.getSelection()?.isCollapsed) document.execCommand('createLink', false, url)
+      else {
+        // insertText leaves the caret after the URL; select it back to link it.
+        const sel = window.getSelection()
+        const r = sel.getRangeAt(0)
+        r.setStart(r.startContainer, Math.max(0, r.startOffset - url.length))
+        sel.removeAllRanges(); sel.addRange(r)
+        document.execCommand('createLink', false, url)
+        sel.collapseToEnd()
+      }
+    }
+    syncDesc()
+  }
+  const imgFallback = (ev) => { ev.currentTarget.style.visibility = 'hidden' }
+
+  const req = <span className="ce-req" aria-hidden="true"> *</span>
+
+  return (
+    <div className="p-2xl ce-page flex flex-col gap-xl animate-fade-up">
+      <div className="flex items-start justify-between gap-lg">
+        <div className="flex flex-col gap-xs">
+          <h1 className="ce-h1 text-text-primary">
+            {isEdit ? 'Edit event details' : <>Create a <span className="ce-accent">new event</span></>}
+          </h1>
+          <p className="ce-subtitle">
+            Bring your idea to campus. Fill in the details below to create your event.
+          </p>
         </div>
         {saved && <Badge label="Saved!" variant="success" />}
       </div>
@@ -309,168 +406,363 @@ export default function OrgCreateEvent() {
         </UpgradePrompt>
       )}
 
-      <form onSubmit={handleSubmit} className="flex flex-col gap-xl">
-        <div className="bg-surface-bg rounded-corner-lg p-xl flex flex-col gap-lg">
-          <h2 className="text-label text-text-primary font-semibold">Basic information</h2>
-
-          <div className="flex flex-col gap-xs">
-            <InputField
-              label="Event title"
-              placeholder="e.g. Annual Tech Symposium"
-              value={title}
-              onChange={v => { setTitle(v); setErrors(p => ({ ...p, title: '' })) }}
-            />
-            {errors.title && <p className="text-video-title text-danger">{errors.title}</p>}
-          </div>
-
-          <NativeSelect
-            label="Category"
-            value={category}
-            options={CATEGORIES.filter(c => c !== 'All').map(c => ({ value: c, label: c }))}
-            onChange={setCategory}
-          />
-
-          <div className="flex flex-col gap-xs">
-            <TextareaField
-              label="Description"
-              placeholder="What should attendees expect? Include agenda, speakers, requirements…"
-              value={description}
-              rows={4}
-              onChange={v => { setDescription(v); setErrors(p => ({ ...p, description: '' })) }}
-            />
-            {errors.description && <p className="text-video-title text-danger">{errors.description}</p>}
-          </div>
-
-          <InputField
-            label="Tags (comma-separated)"
-            placeholder="e.g. Tech, Networking, Free Food"
-            value={tags}
-            onChange={setTags}
-          />
-
-          <div className="flex flex-col gap-xs">
-            <span className="text-label-sm text-text-primary font-medium">Cover image</span>
-            {coverImage ? (
-              <div className="relative rounded-corner-md overflow-hidden" style={{ border: '1px solid var(--border-primary)' }}>
-                <img src={coverImage} alt="Cover preview" className="w-full object-cover block" style={{ aspectRatio: '16/9' }} />
-                <button
-                  type="button"
-                  onClick={() => setCoverImage('')}
-                  aria-label="Remove image"
-                  className="absolute flex items-center justify-center rounded-full"
-                  style={{ top: 8, right: 8, width: 28, height: 28, background: 'var(--surface-bg)', border: '1px solid var(--border-primary)' }}
-                >
-                  <X size={14} className="text-text-primary" />
-                </button>
+      <div className="ce-layout">
+        <form id="create-event-form" onSubmit={handleSubmit} className="ce-form" noValidate>
+          {/* 1. Basic information */}
+          <section className="ce-card" aria-labelledby="ce-h1">
+            <div className="ce-card-head">
+              <span className="ce-step" aria-hidden="true">1</span>
+              <div>
+                <h2 id="ce-h1" className="ce-card-title">Basic information</h2>
+                <p className="ce-card-sub">Tell us the main details about your event.</p>
               </div>
-            ) : (
-              <label
-                className="flex flex-col items-center justify-center gap-sm rounded-corner-md cursor-pointer py-xl text-text-secondary hover:text-text-primary transition-colors"
-                style={{ border: '1px dashed var(--border-primary)', background: 'var(--brand-tertiary)' }}
-              >
-                <ImagePlus size={20} className="text-brand-primary" />
-                <span className="text-label-sm">Upload cover image from file</span>
-                <span className="text-video-title text-text-tertiary">PNG or JPG · optional (category image used if empty)</span>
-                <input
-                  type="file"
-                  accept="image/*"
-                  name="coverImage"
-                  aria-label="Upload cover image"
-                  className="hidden"
-                  onChange={handleImageFile}
+            </div>
+
+            <div className="ce-row-2">
+              <div className="ce-field">
+                <div className="ce-label-row">
+                  <label htmlFor="ce-title" className="ce-label">Event title{req}</label>
+                  <span className="ce-counter">{title.length}/100</span>
+                </div>
+                <div className="ce-control">
+                  <Type size={16} className="ce-icon" aria-hidden="true" />
+                  <input
+                    id="ce-title"
+                    name="title"
+                    className="ce-input"
+                    placeholder="e.g. Annual Tech Symposium"
+                    value={title}
+                    aria-required="true"
+                    aria-invalid={Boolean(errors.title) || undefined}
+                    aria-describedby={errors.title ? 'ce-title-err' : undefined}
+                    onChange={e => { setTitle(e.target.value); setErrors(p => ({ ...p, title: '' })) }}
+                  />
+                </div>
+                {errors.title && <p id="ce-title-err" className="ce-error">{errors.title}</p>}
+              </div>
+
+              <NativeSelect
+                label="Category"
+                icon={LayoutGrid}
+                required
+                value={category}
+                options={CATEGORIES.filter(c => c !== 'All').map(c => ({ value: c, label: c }))}
+                onChange={setCategory}
+              />
+            </div>
+
+            <div className="ce-field">
+              <div className="ce-label-row">
+                <label id="ce-desc-label" className="ce-label" onClick={() => descRef.current?.focus()}>Description{req}</label>
+                <span className="ce-counter">{description.length}/500</span>
+              </div>
+              <div className="ce-control ce-control-area">
+                <FileText size={16} className="ce-icon" aria-hidden="true" />
+                <div
+                  id="ce-desc"
+                  ref={descRef}
+                  contentEditable
+                  suppressContentEditableWarning
+                  role="textbox"
+                  aria-multiline="true"
+                  aria-labelledby="ce-desc-label"
+                  className="ce-input ce-editor"
+                  data-empty={description ? undefined : 'true'}
+                  data-placeholder="What should attendees expect? Include agenda, speakers, highlights, requirements..."
+                  aria-required="true"
+                  aria-invalid={Boolean(errors.description) || undefined}
+                  aria-describedby={errors.description ? 'ce-desc-err' : undefined}
+                  onInput={syncDesc}
                 />
-              </label>
-            )}
-            {errors.cover && <p className="text-video-title text-danger">{errors.cover}</p>}
-          </div>
-        </div>
+              </div>
+              <div className="ce-toolbar" role="toolbar" aria-label="Description formatting">
+                {/* onMouseDown preventDefault keeps the text selection in the editor. */}
+                <button type="button" className="ce-tool" aria-label="Bold" onMouseDown={e => e.preventDefault()} onClick={() => formatDesc('bold')}><Bold size={14} aria-hidden="true" /></button>
+                <button type="button" className="ce-tool" aria-label="Italic" onMouseDown={e => e.preventDefault()} onClick={() => formatDesc('italic')}><Italic size={14} aria-hidden="true" /></button>
+                <button type="button" className="ce-tool" aria-label="Bulleted list" onMouseDown={e => e.preventDefault()} onClick={() => formatDesc('list')}><List size={14} aria-hidden="true" /></button>
+                <button type="button" className="ce-tool" aria-label="Insert link" onMouseDown={e => e.preventDefault()} onClick={() => formatDesc('link')}><Link size={14} aria-hidden="true" /></button>
+              </div>
+              {errors.description && <p id="ce-desc-err" className="ce-error">{errors.description}</p>}
+            </div>
+          </section>
 
-        <div className="bg-surface-bg rounded-corner-lg p-xl flex flex-col gap-lg">
-          <h2 className="text-label text-text-primary font-semibold">Schedule & venue</h2>
+          {/* 2. Date, time and location */}
+          <section className="ce-card" aria-labelledby="ce-h2">
+            <div className="ce-card-head">
+              <span className="ce-step" aria-hidden="true">2</span>
+              <div>
+                <h2 id="ce-h2" className="ce-card-title">Date, time and location</h2>
+                <p className="ce-card-sub">When and where is your event happening?</p>
+              </div>
+            </div>
 
-          <div className="grid gap-lg" style={{ gridTemplateColumns: '1fr 1fr' }}>
-            <div>
+            <div className="ce-row-3">
               <DateField
                 label="Date"
+                required
                 value={dateISO}
                 min={isEdit ? undefined : new Date().toISOString().slice(0, 10)}
                 onChange={v => { setDateISO(v); setErrors(p => ({ ...p, date: '' })) }}
               />
-              {errors.date && <p className="text-video-title text-danger mt-xs">{errors.date}</p>}
-            </div>
-            <div>
-              <div className="grid gap-md" style={{ gridTemplateColumns: '1fr 1fr' }}>
+              <div className="ce-time">
                 <AnalogTimePicker
-                  label="Starts"
+                  label="Start time"
                   value={startTime}
-                  placeholder="6:00 PM"
+                  placeholder="Select time"
                   onChange={v => { setStartTime(v); setErrors(p => ({ ...p, time: '' })) }}
                 />
+              </div>
+              <div className="ce-time">
                 <AnalogTimePicker
-                  label="Ends"
+                  label="End time"
                   value={endTime}
-                  placeholder="9:00 PM"
+                  placeholder="Select time"
                   onChange={v => { setEndTime(v); setErrors(p => ({ ...p, time: '' })) }}
                 />
               </div>
-              {errors.time && <p className="text-video-title text-danger mt-xs">{errors.time}</p>}
             </div>
-          </div>
+            {errors.date && <p className="ce-error">{errors.date}</p>}
+            {errors.time && <p className="ce-error">{errors.time}</p>}
 
-          <div className="flex flex-col gap-xs">
-            <InputField
-              label="Location / Venue"
-              placeholder="e.g. Auditorium, Block A"
-              value={location}
-              onChange={v => { setLocation(v); setErrors(p => ({ ...p, location: '' })) }}
-            />
-            {errors.location && <p className="text-video-title text-danger">{errors.location}</p>}
-          </div>
-        </div>
+            <div className="ce-field">
+              <label htmlFor="ce-location" className="ce-label">Location{req}</label>
+              <div className="ce-control">
+                <MapPin size={16} className="ce-icon" aria-hidden="true" />
+                <input
+                  id="ce-location"
+                  name="location"
+                  className="ce-input"
+                  placeholder="Search for a location (e.g. Block A, Central Quad)"
+                  value={location}
+                  aria-required="true"
+                  aria-invalid={Boolean(errors.location) || undefined}
+                  aria-describedby={errors.location ? 'ce-location-err' : undefined}
+                  onChange={e => { setLocation(e.target.value); setErrors(p => ({ ...p, location: '' })) }}
+                />
+              </div>
+              {errors.location && <p id="ce-location-err" className="ce-error">{errors.location}</p>}
+            </div>
+          </section>
 
-        <div className="bg-surface-bg rounded-corner-lg p-xl flex flex-col gap-lg">
-          <h2 className="text-label text-text-primary font-semibold">Capacity & pricing</h2>
+          {/* 3. Event image */}
+          <section className="ce-card" aria-labelledby="ce-h3">
+            <div className="ce-card-head">
+              <span className="ce-step" aria-hidden="true">3</span>
+              <div>
+                <h2 id="ce-h3" className="ce-card-title">Event image</h2>
+                <p className="ce-card-sub">Add a cover image to make your event stand out.</p>
+              </div>
+            </div>
 
-          <div className="grid gap-lg" style={{ gridTemplateColumns: '1fr 1fr' }}>
-            <div>
-              <InputField
-                label="Capacity (max attendees)"
-                placeholder="e.g. 100"
-                value={capacity}
-                description={Number.isFinite(capLimit) ? `Up to ${formatLimit(capLimit)} on your ${plan.name} plan` : undefined}
-                onChange={v => { setCapacity(v); setErrors(p => ({ ...p, capacity: '', capacityUpgrade: false })) }}
+            <label className="ce-drop">
+              <Upload size={20} className="text-brand-primary" aria-hidden="true" />
+              <span className="ce-drop-title">Upload a cover image</span>
+              <span className="ce-hint">Recommended size: 1280 × 720 (16:9) · JPG, PNG up to 5MB</span>
+              <input
+                id="ce-cover-input"
+                type="file"
+                accept="image/*"
+                name="coverImage"
+                aria-label="Upload cover image"
+                className="ce-sr-only"
+                onChange={handleImageFile}
               />
-              {errors.capacity && <p className="text-video-title text-danger mt-xs">{errors.capacity}</p>}
-              {errors.capacityUpgrade && (
-                <div className="mt-xs">
+            </label>
+
+            <div className="ce-thumbs">
+              <label htmlFor="ce-cover-input" className="ce-thumb ce-thumb-add" aria-label="Upload another image" title="Upload image">
+                <Plus size={18} aria-hidden="true" />
+              </label>
+              {presetCovers.map((url, i) => (
+                <button
+                  key={url}
+                  type="button"
+                  className="ce-thumb"
+                  aria-pressed={coverImage === url}
+                  aria-label={`Use preset cover ${i + 1}`}
+                  onClick={() => setCoverImage(url)}
+                >
+                  <img src={url} alt="" onError={imgFallback} />
+                </button>
+              ))}
+            </div>
+
+            {coverImage && (
+              <button type="button" className="ce-link-btn" onClick={() => setCoverImage('')}>
+                <X size={14} aria-hidden="true" /> Remove cover
+              </button>
+            )}
+            {errors.cover && <p className="ce-error">{errors.cover}</p>}
+          </section>
+
+          {/* 4. Additional details */}
+          <section className="ce-card" aria-labelledby="ce-h4">
+            <div className="ce-card-head">
+              <span className="ce-step" aria-hidden="true">4</span>
+              <div>
+                <h2 id="ce-h4" className="ce-card-title">Additional details</h2>
+                <p className="ce-card-sub">Help attendees know more about your event.</p>
+              </div>
+            </div>
+
+            <div className="ce-field">
+              <label htmlFor="ce-tags" className="ce-label">Tags (comma-separated)</label>
+              <div className="ce-control">
+                <Tag size={16} className="ce-icon" aria-hidden="true" />
+                <input
+                  id="ce-tags"
+                  name="tags"
+                  className="ce-input"
+                  placeholder="e.g. Tech, Networking, Free Food"
+                  value={tags}
+                  onChange={e => setTags(e.target.value)}
+                />
+              </div>
+            </div>
+
+            <div className="ce-row-2">
+              <div className="ce-toggle">
+                <div>
+                  <p id="ce-free-label" className="ce-toggle-title">Free event</p>
+                  <p className="ce-hint">No payment required</p>
+                </div>
+                <button
+                  type="button"
+                  role="switch"
+                  aria-checked={isFree}
+                  aria-labelledby="ce-free-label"
+                  className="ce-switch"
+                  onClick={() => setPrice(isFree ? '' : 'Free')}
+                />
+              </div>
+
+              <div className="ce-field">
+                <label htmlFor="ce-capacity" className="ce-label">Capacity (max attendees){req}</label>
+                <div className="ce-control">
+                  <Users size={16} className="ce-icon" aria-hidden="true" />
+                  <input
+                    id="ce-capacity"
+                    name="capacity"
+                    className="ce-input"
+                    placeholder="e.g. 100"
+                    value={capacity}
+                    aria-required="true"
+                    aria-invalid={Boolean(errors.capacity) || undefined}
+                    onChange={e => { setCapacity(e.target.value); setErrors(p => ({ ...p, capacity: '', capacityUpgrade: false })) }}
+                  />
+                </div>
+                {Number.isFinite(capLimit) && <p className="ce-hint">Up to {formatLimit(capLimit)} on your {plan.name} plan</p>}
+                {errors.capacity && <p className="ce-error">{errors.capacity}</p>}
+                {errors.capacityUpgrade && (
                   <UpgradePrompt limit="registrationsPerEvent" value={Number(capacity)}>
                     Need a bigger event? Raise the capacity limit.
                   </UpgradePrompt>
-                </div>
-              )}
+                )}
+              </div>
             </div>
-            <InputField
-              label="Price"
-              placeholder="Free / ₹50 / ₹200"
-              value={price}
-              onChange={setPrice}
-            />
-          </div>
-        </div>
 
-        <div className="flex gap-md justify-end">
-          <button
-            type="button"
-            className="text-label-sm text-text-secondary hover:text-text-primary transition-colors px-lg py-sm"
-            onClick={() => navigate(-1)}
-          >
-            Cancel
-          </button>
-          <Button variant="primary" iconStart={<Save size={16} />} disabled={submitting}>
-            {submitting ? (isEdit ? 'Saving…' : 'Publishing…') : (isEdit ? 'Save changes' : 'Publish event')}
-          </Button>
-        </div>
-      </form>
+            {!isFree && (
+              <div className="ce-field">
+                <label htmlFor="ce-price" className="ce-label">Price</label>
+                <div className="ce-control">
+                  <Tag size={16} className="ce-icon" aria-hidden="true" />
+                  <input
+                    id="ce-price"
+                    name="price"
+                    className="ce-input"
+                    placeholder="₹50 / ₹200"
+                    value={price}
+                    onChange={e => setPrice(e.target.value)}
+                  />
+                </div>
+              </div>
+            )}
+          </section>
+        </form>
+
+        <aside className="ce-aside" aria-label="Event preview and actions">
+          <section className="ce-card ce-preview" aria-labelledby="ce-preview-h">
+            <div className="ce-card-head ce-preview-head">
+              <Eye size={18} className="text-text-secondary" aria-hidden="true" />
+              <h2 id="ce-preview-h" className="ce-card-title">Event preview</h2>
+            </div>
+            <div className="ce-preview-media">
+              {coverImage
+                ? <img key={coverImage} className="ce-preview-img" src={coverImage} alt="Cover preview" onError={imgFallback} />
+                : (
+                  <div className="ce-preview-img ce-preview-empty">
+                    <span className="ce-preview-empty-icon"><CalendarDays size={22} aria-hidden="true" /></span>
+                    <p className="ce-preview-empty-title">Your cover image will appear here</p>
+                    <p className="ce-preview-empty-sub">Upload one or pick a preset in “Event image”.</p>
+                  </div>
+                )}
+            </div>
+            <div className="ce-preview-body">
+              <div className="ce-chips">
+                <span className="ce-chip ce-chip-cat">{category}</span>
+                {isFree && <span className="ce-chip ce-chip-free">Free</span>}
+              </div>
+              <p className="ce-preview-title">{title.trim() || 'Your Event Title'}</p>
+              <div className="flex flex-col gap-sm">
+                <p className="ce-meta"><CalendarDays size={16} aria-hidden="true" />{[date, time].filter(Boolean).join(' · ') || 'Date - Time'}</p>
+                <p className="ce-meta"><MapPin size={16} aria-hidden="true" />{location.trim() || 'Location'}</p>
+                <p className="ce-meta"><Users size={16} aria-hidden="true" />{existing?.registered ?? 0} registered</p>
+              </div>
+              <div className="ce-clamp">
+                {description.trim() ? richText(description) : 'Your event description will appear here. This is a preview of how your event will look to students.'}
+              </div>
+            </div>
+          </section>
+
+          <section className="ce-card" aria-labelledby="ce-tips-h">
+            <div className="ce-card-head">
+              <Lightbulb size={16} className="text-brand-primary" aria-hidden="true" />
+              <h2 id="ce-tips-h" className="ce-card-title">Tips for a great event</h2>
+              <button
+                type="button"
+                className="ce-icon-btn"
+                aria-expanded={tipsOpen}
+                aria-controls="ce-tips"
+                aria-label={tipsOpen ? 'Collapse tips' : 'Expand tips'}
+                onClick={() => setTipsOpen(o => !o)}
+              >
+                {tipsOpen ? <ChevronUp size={16} aria-hidden="true" /> : <ChevronDown size={16} aria-hidden="true" />}
+              </button>
+            </div>
+            {tipsOpen && (
+              <ul id="ce-tips" className="ce-tips">
+                {[
+                  'Use a clear and catchy title',
+                  'Add a detailed description',
+                  'Choose the right category',
+                  'Add an eye-catching cover image',
+                  'Include relevant tags',
+                  'Double-check date, time and location',
+                ].map(t => (
+                  <li key={t} className="ce-tip"><CircleCheck size={16} aria-hidden="true" />{t}</li>
+                ))}
+              </ul>
+            )}
+          </section>
+
+          <div className="ce-promo">
+            <div className="ce-promo-icon"><Megaphone size={18} aria-hidden="true" /></div>
+            <div>
+              <p className="font-bold" style={{ fontSize: 15 }}>Create. Connect. Celebrate.</p>
+              <p style={{ fontSize: 13, opacity: 0.9 }}>Host events, bring people together, and make campus life better.</p>
+            </div>
+          </div>
+
+          <hr className="ce-divider" />
+          <div className="ce-actions">
+            <button type="button" className="ce-btn ce-btn-outline" onClick={() => navigate(-1)}>Cancel</button>
+            <button type="submit" form="create-event-form" className="ce-btn ce-btn-primary" disabled={submitting}>
+              {submitting ? (isEdit ? 'Saving…' : 'Publishing…') : (isEdit ? 'Save changes' : 'Create event')}
+              {!submitting && !isEdit && <ArrowRight size={16} aria-hidden="true" />}
+            </button>
+          </div>
+        </aside>
+      </div>
     </div>
   )
 }

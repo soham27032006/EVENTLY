@@ -1,154 +1,192 @@
-import { useNavigate } from 'react-router-dom'
-import { Button, Badge } from '@figma/astraui'
-import { CalendarDays, Ticket, TrendingUp, Clock, ArrowRight, Sparkles } from 'lucide-react'
+import { useState } from 'react'
+import { Link, useNavigate } from 'react-router-dom'
+import {
+  CalendarDays, Ticket, TrendingUp, Clock, ArrowRight, Sparkles, Users,
+  BarChart3, Heart, MapPin, ChevronDown,
+} from 'lucide-react'
 import { useAuth } from '../context/AuthContext'
 import { useRegistrations } from '../context/RegistrationsContext'
 import { useEvents } from '../context/EventsContext'
 import { getEventCover, getRegCover } from '../utils/eventCover'
+import { hasEventPassed } from '../utils/eventDate'
+
+const DAY = 86_400_000
 
 export default function Activity() {
   const navigate = useNavigate()
   const { user } = useAuth()
   const { getUserRegistrations } = useRegistrations()
   const { events } = useEvents()
+  const [filter, setFilter] = useState('all')
+  const [liked, setLiked] = useState(() => new Set())
 
   const myRegs = user ? getUserRegistrations(user.email, user.role) : []
   const attended = myRegs.filter(r => r.attended).length
-  const upcoming = myRegs.filter(r => !r.attended).length
-  const categories = [...new Set(myRegs.map(r => r.eventCategory))]
+  const now = Date.now()
+  const regPassed = (r) => hasEventPassed({ date: r.eventDate }, now)
+  const comingUp = myRegs.filter(r => {
+    const t = Date.parse(r.eventDate)
+    return Number.isFinite(t) && !regPassed(r) && t <= now + 30 * DAY
+  }).length
+
+  const history = myRegs.filter(r => {
+    if (filter === 'upcoming') return !r.attended && !regPassed(r)
+    if (filter === 'past') return regPassed(r)
+    if (filter === 'attended') return r.attended
+    return true
+  })
 
   const notRegisteredIds = new Set(myRegs.map(r => r.eventId))
-  const suggested = events.filter(e => !notRegisteredIds.has(e.id) && e.status !== 'full' && e.status !== 'cancelled').slice(0, 3)
+  const suggested = events
+    .filter(e => !notRegisteredIds.has(e.id) && e.status !== 'full' && e.status !== 'cancelled' && !hasEventPassed(e, now))
+    .slice(0, 3)
+
+  const toggleLike = (id) => setLiked(prev => {
+    const next = new Set(prev)
+    if (next.has(id)) next.delete(id)
+    else next.add(id)
+    return next
+  })
+
+  const stats = [
+    { icon: Users, deco: Ticket, label: 'Total registrations', value: myRegs.length, caption: "Events you've registered for" },
+    { icon: TrendingUp, deco: BarChart3, label: 'Events attended', value: attended, caption: "Events you've checked in to" },
+    { icon: CalendarDays, deco: CalendarDays, label: 'Coming up', value: comingUp, caption: 'Events in the next 30 days' },
+  ]
 
   return (
-    <div className="p-2xl max-w-4xl mx-auto flex flex-col gap-2xl animate-fade-up">
-      <div>
-        <h1 className="text-title text-text-primary">Activity</h1>
-        <p className="text-label-sm text-text-secondary mt-xs">
-          Your campus event history and upcoming plans.
-        </p>
-      </div>
+    <div className="act-page p-2xl animate-fade-up">
+      <header className="act-header">
+        <div>
+          <h1 className="act-h1 text-text-primary">Activi<span className="act-accent">ty</span></h1>
+          <p className="act-subtitle">Your campus event history and upcoming plans.</p>
+        </div>
+        <Link to="/events" className="act-btn-outline">
+          <CalendarDays size={16} aria-hidden="true" />
+          Browse events
+          <ArrowRight size={16} aria-hidden="true" />
+        </Link>
+      </header>
 
-      <div className="grid gap-lg" style={{ gridTemplateColumns: 'repeat(3, 1fr)' }}>
-        {[
-          { icon: Ticket, label: 'Total registrations', value: myRegs.length },
-          { icon: TrendingUp, label: 'Events attended', value: attended },
-          { icon: CalendarDays, label: 'Coming up', value: upcoming },
-        ].map(({ icon: Icon, label, value }) => (
-          <div key={label} className="bg-surface-bg rounded-corner-lg p-xl flex flex-col gap-md card-lift-static">
-            <div className="flex items-center justify-between">
-              <span className="text-label-sm text-text-secondary">{label}</span>
-              <div className="rounded-corner-md p-sm" style={{ background: 'var(--brand-tertiary)' }}>
-                <Icon size={15} className="text-brand-primary" />
-              </div>
+      <div className="act-stats">
+        {stats.map(({ icon: Icon, deco: Deco, label, value, caption }) => (
+          <div key={label} className="act-card act-stat">
+            <div className="act-stat-tile"><Icon size={22} aria-hidden="true" /></div>
+            <div className="act-stat-body">
+              <span className="act-stat-label">{label}</span>
+              <span className="act-stat-value">{value}</span>
+              <span className="act-stat-caption">{caption}</span>
             </div>
-            <p className="text-text-primary font-bold" style={{ fontSize: '2rem', lineHeight: 1 }}>{value}</p>
+            <Deco className="act-stat-deco" size={72} aria-hidden="true" />
           </div>
         ))}
       </div>
 
-      {categories.length > 0 && (
-        <div className="bg-surface-bg rounded-corner-lg p-xl" style={{ border: '1px solid var(--border-primary)' }}>
-          <p className="text-label-sm text-text-secondary mb-md">Your interests</p>
-          <div className="flex flex-wrap gap-sm">
-            {categories.map(cat => (
-              <Badge key={cat} label={cat} variant="brand" />
-            ))}
+      <section className="act-card" aria-labelledby="act-history-title">
+        <div className="act-card-head">
+          <h2 id="act-history-title" className="act-card-title">
+            <Clock size={18} aria-hidden="true" className="act-muted-icon" />
+            Registration history
+          </h2>
+          <div className="act-select-wrap">
+            <label htmlFor="act-filter" className="act-sr-only">Filter registration history</label>
+            <select id="act-filter" className="act-select" value={filter} onChange={e => setFilter(e.target.value)}>
+              <option value="all">All events</option>
+              <option value="upcoming">Upcoming</option>
+              <option value="past">Past</option>
+              <option value="attended">Attended</option>
+            </select>
+            <ChevronDown size={16} aria-hidden="true" className="act-select-chevron" />
           </div>
         </div>
-      )}
 
-      <div>
-        <h2 className="text-label text-text-primary font-semibold mb-lg flex items-center gap-sm">
-          <Clock size={16} className="text-text-secondary" />
-          Registration history
-        </h2>
-
-        {myRegs.length === 0 ? (
-          <div
-            className="bg-surface-bg rounded-corner-lg p-2xl flex flex-col items-center gap-lg text-center"
-            style={{ border: '2px dashed var(--border-primary)' }}
-          >
-            <div className="rounded-corner-lg p-xl" style={{ background: 'var(--brand-tertiary)' }}>
-              <Clock size={28} className="text-brand-primary" />
+        {history.length === 0 ? (
+          <div className="act-empty">
+            <div className="act-empty-art" aria-hidden="true">
+              <Sparkles size={16} className="act-spark act-spark-1" />
+              <Sparkles size={12} className="act-spark act-spark-2" />
+              <div className="act-empty-circle"><Ticket size={36} /></div>
             </div>
             <div>
-              <p className="text-label text-text-primary font-semibold">No activity yet</p>
-              <p className="text-label-sm text-text-secondary mt-xs">
-                When you register for events, your activity will appear here.
-              </p>
+              <p className="act-empty-title">No activity yet</p>
+              <p className="act-empty-text">When you register for events, your activity will appear here.</p>
             </div>
-            <Button variant="primary" iconEnd={<ArrowRight size={16} />} onClick={() => navigate('/events')}>
+            <button type="button" className="act-btn-primary" onClick={() => navigate('/events')}>
               Browse events
-            </Button>
+              <ArrowRight size={16} aria-hidden="true" />
+            </button>
           </div>
         ) : (
-          <div className="flex flex-col">
-            {myRegs.map((reg, i) => (
-              <div key={reg.id} className="flex gap-lg">
-                <div className="flex flex-col items-center">
-                  <div
-                    className="w-3 h-3 rounded-full flex-shrink-0 mt-xs"
-                    style={{ background: reg.attended ? 'var(--success)' : 'var(--brand-primary)' }}
-                  />
-                  {i < myRegs.length - 1 && (
-                    <div className="flex-1 w-px my-xs" style={{ background: 'var(--border-primary)', minHeight: 32 }} />
-                  )}
+          <ul className="act-list">
+            {history.map(reg => (
+              <li key={reg.id} className="act-row">
+                <img src={getRegCover(reg)} alt="" className="act-row-img" />
+                <div className="act-row-body">
+                  <p className="act-row-title">{reg.eventTitle}</p>
+                  <p className="act-row-meta">{reg.eventDate} · {reg.eventLocation}</p>
                 </div>
-
-                <div
-                  className="flex-1 bg-surface-bg rounded-corner-lg p-lg mb-md flex items-center gap-lg"
-                  style={{ border: '1px solid var(--border-primary)' }}
-                >
-                  <div className="rounded-corner-sm overflow-hidden flex-shrink-0 relative" style={{ width: 56, height: 40 }}>
-                    <img src={getRegCover(reg)} alt={reg.eventTitle} style={{ position: 'absolute', inset: 0, width: '100%', height: '100%', objectFit: 'cover', display: 'block' }} />
-                  </div>
-                  <div className="flex-1 min-w-0">
-                    <p className="text-label-sm text-text-primary font-semibold truncate">{reg.eventTitle}</p>
-                    <p className="text-video-title text-text-tertiary">{reg.eventDate} · {reg.eventLocation}</p>
-                  </div>
-                  <div className="flex items-center gap-sm flex-shrink-0">
-                    <Badge label={reg.attended ? 'Attended' : 'Upcoming'} variant={reg.attended ? 'success' : 'brand'} />
-                    <button
-                      className="text-video-title text-brand-primary hover:underline flex-shrink-0"
-                      onClick={() => navigate(`/events/${reg.eventSlug}`)}
-                    >
-                      View
-                    </button>
-                  </div>
-                </div>
-              </div>
+                <span className={`act-chip ${reg.attended ? 'act-chip-success' : ''}`}>
+                  {reg.attended ? 'Attended' : regPassed(reg) ? 'Past' : 'Upcoming'}
+                </span>
+                <Link to={`/events/${reg.eventSlug}`} className="act-row-link" aria-label={`View ${reg.eventTitle}`}>
+                  View
+                </Link>
+              </li>
             ))}
-          </div>
+          </ul>
         )}
-      </div>
+      </section>
 
       {suggested.length > 0 && (
-        <div>
-          <h2 className="text-label text-text-primary font-semibold mb-lg flex items-center gap-sm">
-            <Sparkles size={16} className="text-brand-primary" />
-            You might also like
-          </h2>
-          <div className="grid gap-lg" style={{ gridTemplateColumns: 'repeat(3, 1fr)' }}>
-            {suggested.map(event => (
-              <button
-                key={event.id}
-                className="bg-surface-bg rounded-corner-lg overflow-hidden text-left card-lift"
-                style={{ border: '1px solid var(--border-primary)' }}
-                onClick={() => navigate(`/events/${event.slug}`)}
-              >
-                <div className="relative overflow-hidden" style={{ height: 100 }}>
-                  <img src={getEventCover(event)} alt={event.title} style={{ position: 'absolute', inset: 0, width: '100%', height: '100%', objectFit: 'cover', display: 'block' }} />
-                </div>
-                <div className="p-lg flex flex-col gap-xs">
-                  <Badge label={event.category} variant="default" />
-                  <p className="text-label-sm text-text-primary font-semibold">{event.title}</p>
-                  <p className="text-video-title text-text-tertiary">{event.date}</p>
-                </div>
-              </button>
-            ))}
+        <section aria-labelledby="act-suggest-title" className="act-suggest">
+          <div className="act-suggest-head">
+            <div>
+              <h2 id="act-suggest-title" className="act-card-title">
+                <Sparkles size={18} aria-hidden="true" className="act-accent" />
+                You might also like
+              </h2>
+              <p className="act-suggest-sub">Discover popular events happening on your campus.</p>
+            </div>
+            <Link to="/events" className="act-link">
+              See all events <ArrowRight size={14} aria-hidden="true" />
+            </Link>
           </div>
-        </div>
+          <div className="act-grid">
+            {suggested.map(event => {
+              const isLiked = liked.has(event.id)
+              return (
+                <article key={event.id} className="act-card act-event">
+                  <div className="act-event-cover">
+                    <img src={getEventCover(event)} alt="" />
+                    <button
+                      type="button"
+                      className={`act-heart ${isLiked ? 'is-liked' : ''}`}
+                      aria-label={`Save ${event.title}`}
+                      aria-pressed={isLiked}
+                      onClick={() => toggleLike(event.id)}
+                    >
+                      <Heart size={16} aria-hidden="true" fill={isLiked ? 'currentColor' : 'none'} />
+                    </button>
+                  </div>
+                  <div className="act-event-body">
+                    <span className="act-chip">{event.category}</span>
+                    <Link to={`/events/${event.slug}`} className="act-event-title">{event.title}</Link>
+                    <p className="act-event-meta">
+                      <CalendarDays size={14} aria-hidden="true" />
+                      {event.date}{event.time ? ` · ${event.time}` : ''}
+                    </p>
+                    {event.location && (
+                      <p className="act-event-meta">
+                        <MapPin size={14} aria-hidden="true" />
+                        {event.location}
+                      </p>
+                    )}
+                  </div>
+                </article>
+              )
+            })}
+          </div>
+        </section>
       )}
     </div>
   )

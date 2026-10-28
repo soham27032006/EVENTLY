@@ -1,7 +1,7 @@
 import { useRef, useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
-import { Button, Badge, Modal } from '@figma/astraui'
-import { GraduationCap, Check, Lock, Crown } from 'lucide-react'
+import { Button, Modal } from '@figma/astraui'
+import { GraduationCap, Check, Lock, Crown, Info, ArrowRight, Sparkles, ShieldCheck } from 'lucide-react'
 import { useAuth } from '../context/AuthContext'
 import { usePlan, useSubscription } from '../context/SubscriptionContext'
 import { TestModeBadge } from '../components/PlanGate'
@@ -14,7 +14,7 @@ import { getKeyMode, startCheckout, demoPayment } from '../services/payments'
 
 const KEY_NOTES = {
   none: 'No Razorpay test key is configured, so upgrades use Demo activate (no payment).',
-  refused: 'Test mode only: the configured Razorpay key is not a test key (rzp_test_…), so checkout is disabled.',
+  refused: 'Test mode only: the configured Razorpay key is not a test key (rzp_test_â€¦), so checkout is disabled.',
   test: 'Payments run in Razorpay test mode. Use a test card or success@razorpay; no real money is charged.',
 }
 
@@ -31,10 +31,10 @@ const failText = (error, modalOpen) =>
   (modalOpen ? ' You can retry in the Razorpay window.' : '')
 
 function Cell({ row, plan }) {
-  if (row.limit) return <span className="text-label-sm text-text-primary">{formatLimit(plan.limits[row.limit])}</span>
+  if (row.limit) return <span className="pr-cell-value">{formatLimit(plan.limits[row.limit])}</span>
   return plan.features[row.feature]
-    ? <Check size={16} role="img" aria-label="Included" style={{ color: 'var(--success)' }} />
-    : <Lock size={14} role="img" aria-label="Not included" className="text-text-tertiary" />
+    ? <span className="pr-tick"><Check size={14} role="img" aria-label="Included" /></span>
+    : <span className="pr-lock"><Lock size={13} role="img" aria-label="Not included" /></span>
 }
 
 export default function Pricing() {
@@ -77,89 +77,98 @@ export default function Pricing() {
     if (plan.amount === 0) return null
     if (!user) {
       return (
-        <Button variant="primary" onClick={() => navigate('/login/organiser', { state: { from: '/pricing' } })}>
-          Upgrade to {plan.name}
-        </Button>
+        <button type="button" className="pr-cta" onClick={() => navigate('/login/organiser', { state: { from: '/pricing' } })}>
+          Upgrade to {plan.name} <ArrowRight size={16} aria-hidden="true" />
+        </button>
       )
     }
-    if (isStudent) return <Button variant="neutral" disabled>Upgrade to {plan.name}</Button>
+    if (isStudent) return <button type="button" className="pr-cta is-off" disabled>Upgrade to {plan.name}</button>
     if (!canUpgrade(current.id, plan.id)) {
-      return <Button variant="neutral" disabled>{current.id === plan.id ? 'Current plan' : `Included in ${current.name}`}</Button>
+      const isSelf = current.id === plan.id
+      return (
+        <button type="button" className={`pr-cta is-off${isSelf ? ' is-current' : ''}`} disabled>
+          {isSelf ? <Check size={16} aria-hidden="true" /> : <ShieldCheck size={16} aria-hidden="true" />}
+          {isSelf ? 'Current plan' : `Included in ${current.name}`}
+        </button>
+      )
     }
-    if (mode === 'refused') return <Button variant="neutral" disabled>Test mode only</Button>
-    const label = busy === plan.id ? 'Opening checkout…' : mode === 'none' ? 'Demo activate (no payment)' : `Upgrade to ${plan.name}`
+    if (mode === 'refused') return <button type="button" className="pr-cta is-off" disabled><Lock size={16} aria-hidden="true" />Test mode only</button>
+    const label = busy === plan.id ? 'Opening checkoutâ€¦' : mode === 'none' ? 'Demo activate (no payment)' : `Upgrade to ${plan.name}`
     return (
-      <div className="flex items-center gap-sm flex-wrap">
-        <Button variant="primary" iconStart={<Crown size={16} />} disabled={busy !== null} onClick={() => upgrade(plan.id)}>
+      <div className="pr-cta-row">
+        <button type="button" className="pr-cta" disabled={busy !== null} onClick={() => upgrade(plan.id)}>
+          <Crown size={16} aria-hidden="true" />
           {label}
-        </Button>
+        </button>
         {mode === 'none' && <TestModeBadge mode="demo" />}
       </div>
     )
   }
 
   return (
-    <div className="min-h-screen bg-brand-tertiary p-2xl flex flex-col items-center gap-xl animate-fade-up">
-      <header className="w-full flex items-center justify-between" style={{ maxWidth: 1080 }}>
-        <div className="flex items-center gap-sm">
-          <GraduationCap size={24} className="text-brand-primary" />
-          <span className="text-label text-text-primary font-bold">Evently</span>
-        </div>
-        <Link to="/" className="text-label-sm text-brand-primary hover:underline">Open Evently</Link>
+    <div className="pr-page">
+      <div className="pr-bg" aria-hidden="true" />
+      <header className="pr-top">
+        <Link to="/" className="pr-logo">
+          <span className="pr-logo-mark"><GraduationCap size={20} aria-hidden="true" /></span>
+          <span>Evently</span>
+        </Link>
+        <Link to="/" className="pr-open">Open Evently <ArrowRight size={14} aria-hidden="true" /></Link>
       </header>
 
-      <main className="w-full flex flex-col gap-xl" style={{ maxWidth: 1080 }}>
-        <div className="flex flex-col gap-sm">
-          <div className="flex items-center gap-md flex-wrap">
-            <h1 className="text-title text-text-primary">Plans for organisers</h1>
+      <main className="pr-main animate-fade-up">
+        <div className="pr-hero">
+          <div className="pr-title-row">
+            <h1 className="act-h1 text-text-primary">Plans for <span className="act-accent">organisers</span></h1>
             <TestModeBadge />
           </div>
-          <p className="text-label-sm text-text-secondary">
+          <p className="pr-subtitle">
             Run more events, issue certificates in bulk and export your lists. Paid plans last {PLAN_PERIOD_DAYS} days.
           </p>
         </div>
 
-        <div
-          className="rounded-corner-md px-lg py-md"
-          role={mode === 'refused' ? 'alert' : undefined}
-          style={{ background: 'var(--surface-bg)', border: `1px solid ${mode === 'refused' ? 'var(--danger)' : 'var(--border-primary)'}` }}
-        >
-          <p className="text-label-sm" style={{ color: mode === 'refused' ? 'var(--danger)' : 'var(--text-secondary)' }}>
-            {KEY_NOTES[mode]}
-          </p>
-        </div>
+        {/* ponytail: the "no key, demo activate" note is hidden on request; the
+            refused/test notes still show because they change what the user can do. */}
+        {mode !== 'none' && (
+          <div className={`pr-notice${mode === 'refused' ? ' is-danger' : ''}`} role={mode === 'refused' ? 'alert' : undefined}>
+            <span className="pr-notice-icon"><Info size={16} aria-hidden="true" /></span>
+            <p>{KEY_NOTES[mode]}</p>
+          </div>
+        )}
 
         {isStudent && (
-          <p className="text-label-sm text-text-primary font-semibold" role="note">
+          <p className="pr-flash is-strong" role="note">
             Plans are for organisers. Student accounts are always free.
           </p>
         )}
-        {note && <p className="text-label-sm text-text-primary" role="status">{note}</p>}
+        {note && <p className="pr-flash" role="status">{note}</p>}
 
-        <div className="plan-grid grid gap-lg">
+        <div className="pr-grid">
           {PLAN_ORDER.map(id => {
             const plan = PLANS[id]
             const isCurrent = isOrganiser && current.id === id
+            const isPopular = id === 'pro' && !isCurrent
             return (
               <section
                 key={id}
                 aria-label={`${plan.name} plan`}
-                className="bg-surface-bg rounded-corner-lg p-xl flex flex-col gap-lg"
-                style={{ border: `1px solid ${isCurrent ? 'var(--brand-primary)' : 'var(--border-primary)'}` }}
+                className={`pr-card${isCurrent ? ' is-current' : ''}${isPopular ? ' is-popular' : ''}`}
               >
-                <div className="flex items-center justify-between gap-sm">
-                  <h2 className="text-label text-text-primary font-semibold">{plan.name}</h2>
-                  {isCurrent && <Badge label="Current plan" variant="brand" />}
+                <div className="pr-card-head">
+                  <h2 className="pr-plan-name">{plan.name}</h2>
+                  {isCurrent && <span className="pr-chip is-current"><Check size={12} aria-hidden="true" /> Current plan</span>}
+                  {isPopular && <span className="pr-chip"><Sparkles size={12} aria-hidden="true" /> Most popular</span>}
                 </div>
-                <p className="text-title text-text-primary">
+                <p className="pr-price">
                   {formatInr(plan.amount)}
-                  {plan.amount > 0 && <span className="text-label-sm text-text-secondary"> / {PLAN_PERIOD_DAYS} days</span>}
+                  {plan.amount > 0 && <span className="pr-period"> / {PLAN_PERIOD_DAYS} days</span>}
                 </p>
-                <ul className="flex flex-col gap-sm flex-1">
+                <hr className="pr-divider" />
+                <ul className="pr-features">
                   {FEATURE_ROWS.filter(r => (r.limit ? true : plan.features[r.feature])).map(r => (
-                    <li key={r.label} className="flex items-start gap-sm text-label-sm text-text-secondary">
-                      <Check size={14} aria-hidden="true" className="flex-shrink-0 mt-xs" style={{ color: 'var(--success)' }} />
-                      {r.limit ? `${r.label}: ${formatLimit(plan.limits[r.limit])}` : r.label}
+                    <li key={r.label}>
+                      <span className="pr-tick"><Check size={12} aria-hidden="true" /></span>
+                      <span>{r.limit ? `${r.label}: ${formatLimit(plan.limits[r.limit])}` : r.label}</span>
                     </li>
                   ))}
                 </ul>
@@ -169,36 +178,38 @@ export default function Pricing() {
           })}
         </div>
 
-        <div className="bg-surface-bg rounded-corner-lg p-xl overflow-x-auto" style={{ border: '1px solid var(--border-primary)' }}>
-          <h2 className="text-label text-text-primary font-semibold mb-lg">Compare plans</h2>
-          <table className="w-full text-left" style={{ borderCollapse: 'collapse' }}>
-            <thead>
-              <tr>
-                <th scope="col" className="text-video-title text-text-tertiary py-sm">Feature</th>
-                {PLAN_ORDER.map(id => (
-                  <th key={id} scope="col" className="text-label-sm text-text-primary py-sm text-center">{PLANS[id].name}</th>
-                ))}
-              </tr>
-            </thead>
-            <tbody>
-              {FEATURE_ROWS.map(row => (
-                <tr key={row.label} style={{ borderTop: '1px solid var(--border-primary)' }}>
-                  <th scope="row" className="py-md pr-md" style={{ fontWeight: 'normal' }}>
-                    <span className="text-label-sm text-text-primary">{row.label}</span>
-                    {row.note && <span className="block text-video-title text-text-tertiary">{row.note}</span>}
-                  </th>
+        <div className="pr-compare">
+          <h2 className="pr-compare-title">Compare plans</h2>
+          <div className="pr-table-wrap">
+            <table className="pr-table">
+              <thead>
+                <tr>
+                  <th scope="col">Feature</th>
                   {PLAN_ORDER.map(id => (
-                    <td key={id} className="py-md text-center">
-                      <span className="inline-flex justify-center"><Cell row={row} plan={PLANS[id]} /></span>
-                    </td>
+                    <th key={id} scope="col" className={isOrganiser && current.id === id ? 'is-current' : undefined}>{PLANS[id].name}</th>
                   ))}
                 </tr>
-              ))}
-            </tbody>
-          </table>
+              </thead>
+              <tbody>
+                {FEATURE_ROWS.map(row => (
+                  <tr key={row.label}>
+                    <th scope="row">
+                      <span className="pr-row-label">{row.label}</span>
+                      {row.note && <span className="pr-row-note">{row.note}</span>}
+                    </th>
+                    {PLAN_ORDER.map(id => (
+                      <td key={id} className={isOrganiser && current.id === id ? 'is-current' : undefined}>
+                        <span className="pr-cell"><Cell row={row} plan={PLANS[id]} /></span>
+                      </td>
+                    ))}
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
         </div>
 
-        <p className="text-video-title text-text-tertiary text-center" style={{ lineHeight: 1.6 }}>
+        <p className="pr-foot">
           Plans are activated in this browser for testing only. Real billing needs the Evently server (Phase 3).
         </p>
       </main>

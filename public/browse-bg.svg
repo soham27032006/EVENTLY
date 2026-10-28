@@ -1,0 +1,71 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1440 900" preserveAspectRatio="xMidYMid slice" fill="none">
+  <defs>
+    <radialGradient id="fogBL" cx="120" cy="860" r="520" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#7c3aed" stop-opacity="0.5"/>
+      <stop offset="0.45" stop-color="#5250f3" stop-opacity="0.18"/>
+      <stop offset="1" stop-color="#5250f3" stop-opacity="0"/>
+    </radialGradient>
+    <radialGradient id="fogBR" cx="1340" cy="860" r="540" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#7c3aed" stop-opacity="0.45"/>
+      <stop offset="0.45" stop-color="#5250f3" stop-opacity="0.16"/>
+      <stop offset="1" stop-color="#5250f3" stop-opacity="0"/>
+    </radialGradient>
+    <radialGradient id="fogL" cx="40" cy="380" r="340" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#5250f3" stop-opacity="0.35"/>
+      <stop offset="1" stop-color="#5250f3" stop-opacity="0"/>
+    </radialGradient>
+    <filter id="glow" x="-20%" y="-20%" width="140%" height="140%">
+      <feGaussianBlur stdDeviation="6"/>
+    </filter>
+    <path id="spark" d="M0 -10 Q1.5 -1.5 10 0 Q1.5 1.5 0 10 Q-1.5 1.5 -10 0 Q-1.5 -1.5 0 -10 Z" fill="#7c7aff"/>
+    <g id="ticket" stroke="#8b5cf6" stroke-opacity="0.55" stroke-width="2.5">
+      <path d="M-70 -38 H70 V-12 A12 12 0 0 0 70 12 V38 H-70 V12 A12 12 0 0 0 -70 -12 Z"/>
+      <line x1="30" y1="-38" x2="30" y2="38" stroke-dasharray="5 5" stroke-width="1.5"/>
+      <path d="M-20 -14 L-14 -3 L-2 -2 L-11 6 L-8 18 L-20 11 L-32 18 L-29 6 L-38 -2 L-26 -3 Z" stroke-width="2"/>
+    </g>
+  </defs>
+
+  <!-- Purple fog -->
+  <rect width="1440" height="900" fill="url(#fogBL)"/>
+  <rect width="1440" height="900" fill="url(#fogBR)"/>
+  <rect width="1440" height="900" fill="url(#fogL)"/>
+
+  <!-- Truss / speaker tower, far left top -->
+  <g stroke="#1a1838" stroke-width="3">
+    <rect x="18" y="0" width="56" height="470" fill="#0a0918"/>
+    <path d="M18 0 L74 50 L18 100 L74 150 L18 200 L74 250 L18 300 L74 350 L18 400 L74 450"/>
+    <path d="M74 0 L18 50 L74 100 L18 150 L74 200 L18 250 L74 300 L18 350 L74 400 L18 450"/>
+    <rect x="0" y="470" width="96" height="120" rx="4" fill="#0a0918"/>
+    <circle cx="48" cy="510" r="22" stroke="#26234d"/>
+    <circle cx="48" cy="565" r="12" stroke="#26234d"/>
+  </g>
+
+  <!-- Glowing arcs: top-left, bottom-left, bottom-right -->
+  <g stroke="#8b5cf6" stroke-width="2" stroke-opacity="0.5">
+    <g filter="url(#glow)" stroke-width="4">
+      <path d="M120 0 A260 260 0 0 1 0 230"/>
+      <path d="M0 640 A300 300 0 0 1 300 900"/>
+      <path d="M1440 620 A320 320 0 0 0 1120 900"/>
+    </g>
+    <path d="M120 0 A260 260 0 0 1 0 230"/>
+    <path d="M170 0 A310 310 0 0 1 0 290" stroke-opacity="0.3"/>
+    <path d="M0 640 A300 300 0 0 1 300 900"/>
+    <path d="M0 590 A350 350 0 0 1 350 900" stroke-opacity="0.3"/>
+    <path d="M1440 620 A320 320 0 0 0 1120 900"/>
+    <path d="M1440 570 A370 370 0 0 0 1070 900" stroke-opacity="0.3"/>
+  </g>
+
+  <!-- Sparkles -->
+  <use href="#spark" transform="translate(150 140) scale(0.9)" opacity="0.8"/>
+  <use href="#spark" transform="translate(260 300) scale(0.5)" opacity="0.6"/>
+  <use href="#spark" transform="translate(130 720) scale(0.8)" opacity="0.7"/>
+  <use href="#spark" transform="translate(380 840) scale(0.5)" opacity="0.6"/>
+  <use href="#spark" transform="translate(1390 440) scale(0.7)" opacity="0.7"/>
+  <use href="#spark" transform="translate(1250 760) scale(0.9)" opacity="0.8"/>
+  <use href="#spark" transform="translate(1080 860) scale(0.5)" opacity="0.6"/>
+  <use href="#spark" transform="translate(1410 250) scale(0.5)" opacity="0.6"/>
+
+  <!-- Tickets, top-right -->
+  <use href="#ticket" transform="translate(1360 120) rotate(-18)"/>
+  <use href="#ticket" transform="translate(1410 230) rotate(14) scale(0.8)" opacity="0.7"/>
+</svg>

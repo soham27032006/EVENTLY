@@ -37,6 +37,19 @@ export function EventsProvider({ children }) {
     }
   }, [orgEvents])
 
+  // Pick up events created in another tab without a reload.
+  useEffect(() => {
+    const onStorage = (e) => {
+      if (e.key !== 'evently-org-events') return
+      try {
+        const next = JSON.parse(e.newValue)
+        if (Array.isArray(next)) setOrgEvents(next)
+      } catch { /* ignore malformed value */ }
+    }
+    window.addEventListener('storage', onStorage)
+    return () => window.removeEventListener('storage', onStorage)
+  }, [])
+
   const events = [...EVENTS, ...orgEvents]
 
   const addEvent = (data) => {
@@ -62,7 +75,12 @@ export function EventsProvider({ children }) {
 
   const incrementRegistered = (id) => {
     setOrgEvents(prev =>
-      prev.map(e => (e.id === id ? { ...e, registered: (e.registered ?? 0) + 1 } : e))
+      prev.map(e => {
+        if (e.id !== id) return e
+        const registered = (e.registered ?? 0) + 1
+        // Reaching capacity closes registration everywhere that gates on status === 'full'.
+        return { ...e, registered, ...(registered >= e.capacity && e.status !== 'cancelled' ? { status: 'full' } : {}) }
+      })
     )
   }
 

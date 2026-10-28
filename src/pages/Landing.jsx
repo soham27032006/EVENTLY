@@ -1,12 +1,13 @@
 import { useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
-import { Button, Badge, SearchComponent } from '@figma/astraui'
 import {
-  ArrowRight, CalendarDays, Users, TrendingUp,
-  MapPin, Star, Camera, GraduationCap, Play, ArrowUp,
+  ArrowRight, CalendarDays, Users, TrendingUp, MapPin, Star, Camera, GraduationCap,
+  Play, ArrowUp, Search, Info, Sparkles, Music, Laptop, Palette, Trophy, PartyPopper,
+  Utensils, Tag, Clock,
 } from 'lucide-react'
 import { CATEGORIES, statusConfig } from '../data/events'
 import { getEventCover } from '../utils/eventCover'
+import { inlineText } from '../utils/richText'
 import { useAuth } from '../context/AuthContext'
 import { useEvents } from '../context/EventsContext'
 import PhotoModal from '../components/PhotoModal'
@@ -20,6 +21,47 @@ const STATS = [
   { label: 'New this week', value: '9', change: '50%', icon: Star },
 ]
 
+const FEATURES = [
+  { icon: CalendarDays, title: 'Discover Events', body: 'Browse all campus events in one place — filtered by category, date, or availability.' },
+  { icon: Star, title: 'Register Instantly', body: 'One-click registration with a QR ticket delivered immediately. No queues, no paper.' },
+  { icon: TrendingUp, title: 'Track Attendance', body: 'See your full event history, hours logged, and feedback given — all in your dashboard.' },
+]
+
+// Same icon set as the Browse Events page so chips and card tags match.
+const CATEGORY_ICONS = {
+  All: Sparkles,
+  Music,
+  Tech: Laptop,
+  Arts: Palette,
+  Sports: Trophy,
+  Social: PartyPopper,
+  Food: Utensils,
+}
+
+const GRID_LIMIT = 6
+
+function dateBadge(dateStr) {
+  const t = Date.parse(dateStr)
+  if (!Number.isFinite(t)) return { month: 'TBC', day: '–' }
+  const d = new Date(t)
+  return {
+    month: d.toLocaleDateString('en-GB', { month: 'short' }).replace('Sept', 'Sep').toUpperCase(),
+    day: d.getDate(),
+  }
+}
+
+const percent = (e) => (e.capacity > 0 ? Math.round((e.registered / e.capacity) * 100) : 0)
+
+// First open event that is still ahead (earliest first); falls back to any open event.
+function pickFeatured(events) {
+  const open = events.filter((e) => e.status === 'open')
+  const now = Date.now()
+  const upcoming = open
+    .filter((e) => Number.isFinite(Date.parse(e.date)) && Date.parse(e.date) >= now)
+    .sort((a, b) => Date.parse(a.date) - Date.parse(b.date))
+  return upcoming[0] ?? open[0] ?? null
+}
+
 export default function Landing() {
   const navigate = useNavigate()
   const { user } = useAuth()
@@ -28,329 +70,398 @@ export default function Landing() {
   const [search, setSearch] = useState('')
   const [photoModal, setPhotoModal] = useState(null)
 
-
-
   const filtered = events.filter((e) => {
     const matchCat = activeCategory === 'All' || e.category === activeCategory
     const matchSearch = !search || e.title.toLowerCase().includes(search.toLowerCase())
     return matchCat && matchSearch
   })
+  const visible = filtered.slice(0, GRID_LIMIT)
+  const featured = pickFeatured(events)
+
+  const seeFeatured = () => {
+    const el = document.getElementById('hm-featured')
+    if (el) {
+      const reduce = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches
+      el.scrollIntoView({ behavior: reduce ? 'auto' : 'smooth', block: 'start' })
+      return
+    }
+    // No featured block rendered: open a random live event instead.
+    const pool = events.filter((e) => e.status !== 'cancelled')
+    const pick = pool[Math.floor(Math.random() * pool.length)]
+    navigate(pick ? `/events/${pick.slug}` : '/events')
+  }
 
   return (
     <>
-      <section className="relative overflow-hidden" style={{ minHeight: 560 }}>
-        {/* Hero photo. Drop your own file at public/hero-campus.webp to override —
-            the Unsplash URL below is only the fallback layer if that 404s.
-            `background-size: cover` + centre keeps it from stretching; give it a
-            file at least 1920px wide so it never has to upscale and go soft. */}
-        <div
-          className="absolute inset-0"
-          style={{
-            backgroundImage: "url('/hero-campus.webp')",
-            backgroundSize: 'cover',
-            backgroundPosition: 'center 45%',
-            backgroundRepeat: 'no-repeat',
-            backgroundColor: '#0b0722',
-          }}
-        />
-
-        {/* Scrim: dark on the left where the type sits, clear on the right so the
-            photo still reads. */}
-        <div
-          className="absolute inset-0"
-          style={{
-            background:
-              'linear-gradient(to right, rgba(8,5,24,0.94) 0%, rgba(12,8,34,0.82) 38%, rgba(16,10,44,0.45) 68%, rgba(16,10,44,0.2) 100%)',
-          }}
-        />
-        <div
-          className="absolute inset-x-0 bottom-0"
-          style={{ height: 120, background: 'linear-gradient(to top, rgba(10,6,30,0.6) 0%, transparent 100%)' }}
-        />
-
-        <div className="absolute inset-0 overflow-hidden pointer-events-none">
-          <div
-            className="orb-1 absolute rounded-full"
-            style={{
-              width: 420, height: 420, top: '-80px', left: '28%',
-              background: 'radial-gradient(circle, rgba(99,88,255,0.18) 0%, transparent 65%)',
-            }}
-          />
-          <div
-            className="orb-2 absolute rounded-full"
-            style={{
-              width: 280, height: 280, bottom: '-40px', left: '8%',
-              background: 'radial-gradient(circle, rgba(120,90,255,0.14) 0%, transparent 70%)',
-            }}
-          />
+    <div className="hm-page">
+      {/* ---------- Hero ---------- */}
+      <section className="hm-hero" aria-labelledby="hm-hero-title">
+        <div className="hm-hero-bg" aria-hidden="true" />
+        <div className="hm-hero-scrim" aria-hidden="true" />
+        <div className="hm-hero-sparkles" aria-hidden="true">
+          <Sparkles size={18} className="hm-spark hm-spark--1" />
+          <Sparkles size={12} className="hm-spark hm-spark--2" />
+          <Sparkles size={22} className="hm-spark hm-spark--3" />
+          <Sparkles size={14} className="hm-spark hm-spark--4" />
         </div>
 
-        {/* Left inset scales with the viewport: tight on phones, comfortable on
-            desktop, so the type never hugs the sidebar edge. */}
-        <div
-          className="relative z-10 py-2xl"
-          style={{ maxWidth: 1180, paddingLeft: 'clamp(24px, 6vw, 96px)', paddingRight: 32 }}
-        >
-          <div className="mb-2xl animate-slide-down">
-            <div>
-              <span className="text-video-title uppercase tracking-widest" style={{ color: 'rgba(255,255,255,0.5)' }}>
-                Campus Event Platform
+        <div className="hm-hero-inner animate-fade-up">
+          <p className="hm-eyebrow">Campus Event Platform</p>
+          <p className="hm-logo">
+            <span className="pr-logo-mark hm-logo-mark"><GraduationCap size={22} aria-hidden="true" /></span>
+            <span>Event<span className="act-accent">ly</span></span>
+          </p>
+          <h1 id="hm-hero-title" className="hm-h1">
+            Discover what's happening <span className="act-accent">on campus</span>
+          </h1>
+          <p className="hm-hero-sub">
+            Find events, register in seconds, and get a QR ticket straight to your phone.
+            From hackathons to DJ nights — it's all here.
+          </p>
+          <div className="hm-hero-actions">
+            <button type="button" className="hm-btn-primary" onClick={() => navigate('/events')}>
+              Browse events <ArrowRight size={16} aria-hidden="true" />
+            </button>
+            <button type="button" className="hm-btn-glass" onClick={seeFeatured}>
+              <Play size={14} aria-hidden="true" /> See featured
+            </button>
+          </div>
+
+          {user && (
+            <div className="hm-welcome">
+              <span className="hm-avatar" aria-hidden="true">
+                {(user.name || '?').trim().charAt(0).toUpperCase()}
               </span>
-              <h1 className="text-title text-white mt-xs flex items-center gap-md" style={{ fontWeight: 800, letterSpacing: '-0.01em' }}>
-                <GraduationCap size={30} style={{ color: '#a99cff' }} />
-                Evently
-              </h1>
+              <span>
+                Welcome back, <strong>{user.name.split(' ')[0]}</strong>
+              </span>
             </div>
-          </div>
-
-          <div className="max-w-2xl">
-            <h2
-              className="text-white animate-fade-up"
-              style={{ fontSize: 'clamp(2.2rem, 5vw, 3.6rem)', fontWeight: 700, lineHeight: 1.12 }}
-            >
-              Discover what's<br />happening <span style={{ color: '#a99cff' }}>on campus</span>
-            </h2>
-            <p
-              className="text-label mt-lg animate-fade-up delay-100"
-              style={{ color: 'rgba(255,255,255,0.68)', maxWidth: 500 }}
-            >
-              Find events, register in seconds, and get a QR ticket straight to your phone.
-              From hackathons to DJ nights — it's all here.
-            </p>
-            <div className="flex items-center gap-lg mt-xl animate-fade-up delay-200">
-              <Button variant="primary" onClick={() => navigate('/events')} iconEnd={<ArrowRight size={16} />}>
-                Browse events
-              </Button>
-              <button
-                onClick={() => {
-                  // Pick a different open event each click instead of a fixed slug.
-                  const pool = events.filter((e) => e.status !== 'cancelled')
-                  const pick = pool[Math.floor(Math.random() * pool.length)]
-                  navigate(pick ? `/events/${pick.slug}` : '/events')
-                }}
-                className="text-label-sm font-semibold flex items-center gap-sm rounded-corner-full transition-opacity hover:opacity-80"
-                style={{
-                  color: 'white', padding: '10px 20px', cursor: 'pointer',
-                  background: 'rgba(255,255,255,0.06)', border: '1px solid rgba(255,255,255,0.22)',
-                }}
-              >
-                <Play size={14} /> See featured
-              </button>
-            </div>
-
-            {user && (
-              <div
-                className="inline-flex items-center gap-md px-lg py-md rounded-corner-full animate-fade-up delay-300 mt-xl"
-                style={{ background: 'rgba(255,255,255,0.1)', border: '1px solid rgba(255,255,255,0.2)' }}
-              >
-                <span className="text-label-sm" style={{ color: 'rgba(255,255,255,0.8)' }}>
-                  Welcome back, <strong style={{ color: 'white' }}>{user.name.split(' ')[0]}</strong>
-                </span>
-              </div>
-            )}
-          </div>
-
+          )}
         </div>
       </section>
 
-      <section
-        style={{
-          padding: '0 clamp(24px, 6vw, 96px)',
-          marginTop: 'clamp(-28px, -2vw, -16px)',
-          position: 'relative',
-          zIndex: 20,
-        }}
-      >
-        <div
-          className="landing-stats grid grid-cols-4"
-          style={{
-            padding: '18px 8px', borderRadius: 18,
-            background: 'rgba(16,12,40,0.82)', border: '1px solid var(--border-primary)',
-            backdropFilter: 'blur(10px)',
-          }}
-        >
+      {/* ---------- Stats ---------- */}
+      <section className="hm-stats-wrap" aria-label="Platform stats">
+        <ul className="hm-stats">
           {STATS.map(({ label, value, change, icon: Icon }, i) => (
-            <div
-              key={label}
-              className={`flex items-center gap-lg animate-fade-up delay-${(i + 1) * 100}`}
-              style={{
-                padding: '0 18px',
-                borderLeft: i === 0 ? 'none' : '1px solid var(--border-primary)',
-              }}
-            >
-              <span
-                className="flex items-center justify-center flex-shrink-0"
-                style={{
-                  width: 42, height: 42, borderRadius: 12,
-                  background: 'rgba(130,110,255,0.14)', border: '1px solid rgba(130,110,255,0.3)',
-                }}
-              >
-                <Icon size={19} style={{ color: '#a99cff' }} />
-              </span>
-              <div style={{ minWidth: 0 }}>
-                <div className="flex items-baseline gap-md">
-                  <span className="text-text-primary" style={{ fontSize: '1.45rem', fontWeight: 700 }}>{value}</span>
-                  <span className="flex items-center" style={{ color: 'var(--success, #2ec27e)', fontSize: '0.78rem', fontWeight: 600 }}>
-                    <ArrowUp size={12} />{change}
+            <li key={label} className={`hm-stat animate-fade-up delay-${(i + 1) * 100}`}>
+              <span className="hm-stat-icon" aria-hidden="true"><Icon size={20} /></span>
+              <div className="hm-stat-text">
+                <div className="hm-stat-row">
+                  <span className="hm-stat-value">{value}</span>
+                  <span className="hm-delta" aria-label={`up ${change}`}>
+                    <ArrowUp size={11} aria-hidden="true" />{change}
                   </span>
                 </div>
-                <p className="text-text-secondary" style={{ fontSize: '0.8rem' }}>{label}</p>
+                <p className="hm-stat-label">{label}</p>
               </div>
-            </div>
+            </li>
           ))}
-        </div>
+        </ul>
       </section>
 
-      {/* Same horizontal inset as the hero and stats bar, so every section on the
-          page starts on one vertical line instead of a centred narrower column. */}
-      <section style={{ padding: 'var(--spacing-2xl, 32px) clamp(24px, 6vw, 96px)' }}>
-        <div className="flex flex-col gap-lg mb-xl animate-fade-up delay-100">
-          <SearchComponent
-            value={search}
-            type="search"
-            name="search"
-            aria-label="Search events"
-            placeholder="Search events…"
-            onChange={setSearch}
-            onSearch={setSearch}
-          />
-          <div className="flex flex-wrap gap-sm">
-            {CATEGORIES.map((cat) => (
-              <button key={cat} onClick={() => setActiveCategory(cat)} className="focus:outline-none">
-                <Badge label={cat} variant={activeCategory === cat ? 'brand' : 'default'} />
-              </button>
-            ))}
+      {/* ---------- Featured ---------- */}
+      {featured && (
+        <section id="hm-featured" className="hm-section" aria-labelledby="hm-featured-title">
+          <div className="hm-section-head">
+            <h2 id="hm-featured-title" className="hm-h2">
+              <Sparkles size={22} className="hm-h2-icon" aria-hidden="true" />
+              Featured <span className="act-accent">this week</span>
+            </h2>
+            <Link to="/events" className="hm-link">
+              See all events <ArrowRight size={14} aria-hidden="true" />
+            </Link>
           </div>
+
+          {(() => {
+            const sc = statusConfig[featured.status] ?? statusConfig.open
+            const pct = percent(featured)
+            const CatIcon = CATEGORY_ICONS[featured.category] ?? Tag
+            const badge = dateBadge(featured.date)
+            return (
+              <article className="hm-feature">
+                <div className="hm-feature-cover">
+                  <img src={getEventCover(featured)} alt={featured.title} />
+                  <div className="be-date" aria-hidden="true">
+                    <span className="be-date-month">{badge.month}</span>
+                    <span className="be-date-day">{badge.day}</span>
+                  </div>
+                </div>
+                <div className="hm-feature-body">
+                  <div className="be-tags">
+                    <span className={`be-status be-status--${sc.variant}`}>{sc.label}</span>
+                    <span className={`be-cat be-cat--${String(featured.category).toLowerCase()}`}>
+                      <CatIcon size={12} aria-hidden="true" />
+                      {featured.category}
+                    </span>
+                    <PriorityBadge email={featured.createdByEmail} />
+                  </div>
+                  <h3 className="hm-feature-title">{featured.title}</h3>
+                  {featured.description ? (
+                    <p className="hm-feature-desc">{inlineText(featured.description)}</p>
+                  ) : null}
+                  <div className="be-meta">
+                    <div className="be-meta-row">
+                      <CalendarDays size={14} aria-hidden="true" />
+                      <span>{featured.date}</span>
+                    </div>
+                    <div className="be-meta-row">
+                      <Clock size={14} aria-hidden="true" />
+                      <span>{featured.time}</span>
+                    </div>
+                    <div className="be-meta-row">
+                      <MapPin size={14} aria-hidden="true" />
+                      <span>{featured.location}</span>
+                    </div>
+                  </div>
+                  <div>
+                    <div className="be-progress-head">
+                      <span>{featured.registered}/{featured.capacity} registered</span>
+                      <span>{pct}%</span>
+                    </div>
+                    <div
+                      className="be-progress"
+                      role="progressbar"
+                      aria-label={`${featured.title} registrations`}
+                      aria-valuemin={0}
+                      aria-valuemax={100}
+                      aria-valuenow={Math.min(pct, 100)}
+                    >
+                      <div className="be-progress-fill" style={{ width: `${Math.min(pct, 100)}%` }} />
+                    </div>
+                  </div>
+                  <div className="be-actions">
+                    <button
+                      type="button"
+                      className="be-btn-primary"
+                      onClick={() => navigate(`/events/${featured.slug}`)}
+                    >
+                      Register <ArrowRight size={14} aria-hidden="true" />
+                    </button>
+                    <button
+                      type="button"
+                      className="be-btn-text"
+                      onClick={() => navigate(`/events/${featured.slug}`)}
+                    >
+                      <Info size={14} aria-hidden="true" /> Details
+                    </button>
+                  </div>
+                </div>
+              </article>
+            )
+          })()}
+        </section>
+      )}
+
+      {/* ---------- Upcoming events ---------- */}
+      <section className="hm-section" aria-labelledby="hm-upcoming-title">
+        <div className="hm-section-head hm-section-head--stack">
+          <div>
+            <h2 id="hm-upcoming-title" className="hm-h2">
+              Upcoming <span className="act-accent">events</span>
+            </h2>
+            <p className="act-subtitle">Search by name or pick a category to narrow things down.</p>
+          </div>
+          <form role="search" className="be-search hm-search" onSubmit={(e) => e.preventDefault()}>
+            <label htmlFor="hm-search" className="be-sr-only">Search events</label>
+            <Search size={16} className="be-search-icon" aria-hidden="true" />
+            <input
+              id="hm-search"
+              type="search"
+              name="search"
+              value={search}
+              placeholder="Search events…"
+              onChange={(e) => setSearch(e.target.value)}
+            />
+          </form>
+        </div>
+
+        <div className="be-chips hm-chips" role="group" aria-label="Filter by category">
+          {CATEGORIES.map((cat) => {
+            const Icon = CATEGORY_ICONS[cat] ?? Tag
+            const active = activeCategory === cat
+            return (
+              <button
+                key={cat}
+                type="button"
+                className={`be-chip${active ? ' is-active' : ''}`}
+                aria-pressed={active}
+                onClick={() => setActiveCategory(cat)}
+              >
+                <Icon size={14} aria-hidden="true" />
+                {cat}
+              </button>
+            )
+          })}
         </div>
 
         {filtered.length === 0 ? (
-          <div className="bg-surface-bg rounded-corner-lg p-2xl text-center animate-fade-in">
-            <CalendarDays size={28} className="text-text-tertiary mx-auto mb-lg" />
-            <p className="text-label-sm text-text-secondary">No events match your search.</p>
+          <div className="be-empty animate-fade-in">
+            <CalendarDays size={28} className="be-empty-icon" aria-hidden="true" />
+            <p className="be-empty-title">No events match your search.</p>
           </div>
         ) : (
-          <div className="grid gap-xl" style={{ gridTemplateColumns: 'repeat(auto-fill, minmax(min(320px, 100%), 1fr))' }}>
-            {filtered.map((event, i) => {
-              const sc = statusConfig[event.status]
-              const pct = Math.round((event.registered / event.capacity) * 100)
+          <div className="hm-grid">
+            {visible.map((event, i) => {
+              const sc = statusConfig[event.status] ?? statusConfig.open
+              const pct = percent(event)
+              const hasPhotos = Array.isArray(event.photos) && event.photos.length > 0
+              const isFull = event.status === 'full'
+              const badge = dateBadge(event.date)
+              const CatIcon = CATEGORY_ICONS[event.category] ?? Tag
               return (
-                <article
-                  key={event.id}
-                  className={`bg-surface-bg rounded-corner-lg overflow-hidden border border-border-primary card-lift animate-fade-up delay-${Math.min(i * 100, 400)}`}
-                >
-                  <div className="relative overflow-hidden" style={{ aspectRatio: '16/9' }}>
-                    <img
-                      src={getEventCover(event)}
-                      alt={event.title}
-                      style={{ position: 'absolute', inset: 0, width: '100%', height: '100%', objectFit: 'cover', display: 'block' }}
-                    />
-                    <button
-                      className="absolute top-md right-md bg-white rounded-full p-xs shadow-sm hover:opacity-100 transition-opacity"
-                      onClick={(e) => { e.stopPropagation(); setPhotoModal({ event, idx: 0 }) }}
-                      aria-label="View photos"
-                      style={{ opacity: 1 }}
-                    >
-                      <Camera size={13} style={{ color: '#1f2937' }} />
-                    </button>
+                <article key={event.id} className={`be-card animate-fade-up delay-${Math.min(i * 100, 400)}`}>
+                  <div className="be-cover">
+                    <img src={getEventCover(event)} alt={event.title} />
+                    <div className="be-date" aria-hidden="true">
+                      <span className="be-date-month">{badge.month}</span>
+                      <span className="be-date-day">{badge.day}</span>
+                    </div>
+                    {hasPhotos && (
+                      <div className="be-cover-actions">
+                        <button
+                          type="button"
+                          className="be-icon-btn"
+                          onClick={() => setPhotoModal({ event, idx: 0 })}
+                          aria-label={`View photos of ${event.title}`}
+                        >
+                          <Camera size={15} aria-hidden="true" />
+                        </button>
+                      </div>
+                    )}
                   </div>
 
-                  <div className="p-xl flex flex-col gap-lg">
-                    <div className="flex gap-xs flex-wrap">
-                      <Badge label={sc.label} variant={sc.variant} />
-                      <Badge label={event.category} variant="secondary" />
+                  <div className="be-body">
+                    <div className="be-tags">
+                      <span className={`be-status be-status--${sc.variant}`}>{sc.label}</span>
+                      <span className={`be-cat be-cat--${String(event.category).toLowerCase()}`}>
+                        <CatIcon size={12} aria-hidden="true" />
+                        {event.category}
+                      </span>
                       <PriorityBadge email={event.createdByEmail} />
                     </div>
 
                     <div>
-                      <h3 className="text-label text-text-primary font-semibold">{event.title}</h3>
-                      <p className="text-label-sm text-text-secondary mt-xs">{event.description}</p>
+                      <h3 className="be-title">{event.title}</h3>
+                      {event.description ? <p className="be-desc">{inlineText(event.description)}</p> : null}
                     </div>
 
-                    <div className="flex flex-col gap-xs">
-                      <div className="flex items-center gap-xs text-video-title text-text-secondary">
-                        <CalendarDays size={12} />
+                    <div className="be-meta">
+                      <div className="be-meta-row">
+                        <CalendarDays size={14} aria-hidden="true" />
                         <span>{event.date} · {event.time}</span>
                       </div>
-                      <div className="flex items-center gap-xs text-video-title text-text-secondary">
-                        <MapPin size={12} />
+                      <div className="be-meta-row">
+                        <MapPin size={14} aria-hidden="true" />
                         <span>{event.location}</span>
                       </div>
                     </div>
 
                     <div>
-                      <div className="flex justify-between mb-xs">
-                        <span className="text-video-title text-text-tertiary">{event.registered} / {event.capacity} registered</span>
-                        <span className="text-video-title text-text-tertiary">{pct}%</span>
+                      <div className="be-progress-head">
+                        <span>{event.registered}/{event.capacity} registered</span>
+                        <span>{pct}%</span>
                       </div>
-                      <div className="h-1 rounded-full bg-bg-subtle overflow-hidden">
-                        <div
-                          className="h-full rounded-full bg-brand-primary transition-all"
-                          style={{ width: `${pct}%` }}
-                        />
+                      <div
+                        className="be-progress"
+                        role="progressbar"
+                        aria-label={`${event.title} registrations`}
+                        aria-valuemin={0}
+                        aria-valuemax={100}
+                        aria-valuenow={Math.min(pct, 100)}
+                      >
+                        <div className="be-progress-fill" style={{ width: `${Math.min(pct, 100)}%` }} />
                       </div>
                     </div>
 
-                    <Button
-                      variant={event.status === 'full' ? 'neutral' : 'primary'}
-                      size="small"
-                      disabled={event.status === 'full'}
-                      iconEnd={event.status !== 'full' ? <ArrowRight size={14} /> : undefined}
-                      onClick={() => navigate(`/events/${event.slug}`)}
-                    >
-                      {event.status === 'full' ? 'Event Full' : 'View & Register'}
-                    </Button>
+                    <div className="be-actions">
+                      <button
+                        type="button"
+                        className="be-btn-primary"
+                        disabled={isFull}
+                        onClick={() => navigate(`/events/${event.slug}`)}
+                      >
+                        {isFull ? 'Event Full' : 'Register'}
+                        {!isFull && <ArrowRight size={14} aria-hidden="true" />}
+                      </button>
+                      <button
+                        type="button"
+                        className="be-btn-text"
+                        onClick={() => navigate(`/events/${event.slug}`)}
+                      >
+                        <Info size={14} aria-hidden="true" />
+                        Details
+                      </button>
+                    </div>
                   </div>
                 </article>
               )
             })}
           </div>
         )}
+
+        {filtered.length > GRID_LIMIT && (
+          <div className="hm-more">
+            <Link to="/events" className="hm-btn-outline">
+              View all {filtered.length} events <ArrowRight size={14} aria-hidden="true" />
+            </Link>
+          </div>
+        )}
       </section>
 
-      <section className="bg-surface-bg border-t border-border-secondary">
-        <div style={{ padding: 'var(--spacing-2xl, 32px) clamp(24px, 6vw, 96px)' }}>
-          <h2 className="text-heading text-text-primary mb-xl animate-fade-up">Why Evently?</h2>
-          <div className="grid grid-cols-3 gap-xl">
-            {[
-              { icon: CalendarDays, title: 'Discover Events', body: 'Browse all campus events in one place — filtered by category, date, or availability.' },
-              { icon: Star, title: 'Register Instantly', body: 'One-click registration with a QR ticket delivered immediately. No queues, no paper.' },
-              { icon: TrendingUp, title: 'Track Attendance', body: 'See your full event history, hours logged, and feedback given — all in your dashboard.' },
-            ].map(({ icon: Icon, title, body }, i) => (
-              <div key={title} className={`flex flex-col gap-lg animate-fade-up delay-${(i + 1) * 100}`}>
-                <div className="bg-brand-tertiary rounded-corner-md p-lg w-fit">
-                  <Icon size={22} className="text-brand-primary" />
-                </div>
-                <div>
-                  <h3 className="text-label text-text-primary font-semibold">{title}</h3>
-                  <p className="text-label-sm text-text-secondary mt-xs">{body}</p>
-                </div>
-              </div>
-            ))}
+      {/* ---------- Why Evently ---------- */}
+      <section className="hm-section" aria-labelledby="hm-why-title">
+        <div className="hm-section-head">
+          <h2 id="hm-why-title" className="hm-h2">
+            Why <span className="act-accent">Evently?</span>
+          </h2>
+        </div>
+        <div className="hm-features">
+          {FEATURES.map(({ icon: Icon, title, body }, i) => (
+            <div key={title} className={`hm-feature-card animate-fade-up delay-${(i + 1) * 100}`}>
+              <span className="hm-feature-icon" aria-hidden="true"><Icon size={22} /></span>
+              <h3 className="hm-feature-card-title">{title}</h3>
+              <p className="hm-feature-card-text">{body}</p>
+            </div>
+          ))}
+        </div>
+      </section>
+
+      {/* ---------- CTA ---------- */}
+      <section className="hm-section" aria-labelledby="hm-cta-title">
+        <div className="hm-cta">
+          <div>
+            <h2 id="hm-cta-title" className="hm-cta-title">Ready to make campus life unforgettable?</h2>
+            <p className="hm-cta-text">Grab a spot at your next event, or run your own with an organiser plan.</p>
+          </div>
+          <div className="hm-cta-actions">
+            <button type="button" className="hm-btn-light" onClick={() => navigate('/events')}>
+              Browse events <ArrowRight size={16} aria-hidden="true" />
+            </button>
+            <Link to="/pricing" className="hm-btn-glass">Plans for organisers</Link>
           </div>
         </div>
       </section>
 
-      <footer className="border-t border-border-secondary bg-brand-tertiary">
-        <div
-          className="flex items-center justify-between"
-          style={{ padding: 'var(--spacing-xl, 20px) clamp(24px, 6vw, 96px)' }}
-        >
-          <p className="text-video-title text-text-tertiary">© 2026 Evently · Campus Event Platform</p>
-          <div className="flex items-center gap-lg">
-            <Link to="/pricing" className="text-video-title text-brand-primary hover:underline">Plans for organisers</Link>
-            <p className="text-video-title text-text-tertiary">Built for the web dev course final project</p>
-          </div>
+      {/* ---------- Footer ---------- */}
+      <footer className="hm-footer">
+        <p>© 2026 Evently · Campus Event Platform</p>
+        <div className="hm-footer-links">
+          <Link to="/pricing" className="hm-footer-link">Plans for organisers</Link>
+          <p>Built for the web dev course final project</p>
         </div>
       </footer>
+    </div>
 
-      {photoModal && (
-        <PhotoModal
-          photos={photoModal.event.photos}
-          initialIndex={photoModal.idx}
-          title={photoModal.event.title}
-          onClose={() => setPhotoModal(null)}
-        />
-      )}
+    {/* Outside .hm-page so the section layout rules never reach the fixed modal. */}
+    {photoModal && (
+      <PhotoModal
+        photos={photoModal.event.photos}
+        initialIndex={photoModal.idx}
+        title={photoModal.event.title}
+        onClose={() => setPhotoModal(null)}
+      />
+    )}
     </>
   )
 }

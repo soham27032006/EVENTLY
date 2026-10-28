@@ -89,7 +89,7 @@ export default function Layout({ children }) {
   }
 
   return (
-    <div className="flex h-screen overflow-hidden">
+    <div className="app-shell flex h-screen overflow-hidden">
       <SidebarNavigation
         footer={!user ? (
           // Signed-out visitors (public event pages) get a sign-in button that returns here.

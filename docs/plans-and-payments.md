@@ -38,7 +38,7 @@ All gates go through one hook, `usePlan()` in `src/context/SubscriptionContext.j
 
 Existing data is never deleted, hidden or modified when a plan expires or downgrades. Only new actions are blocked. Already-issued certificates keep their issuer (their payload is immutable).
 
-CSV files are built by `src/utils/csv.js` (Blob + `<a download>`, UTF-8 BOM for Excel). Cells starting with `=`, `+`, `-`, `@`, tab or CR get a leading `'` so a spreadsheet won't run them as formulas. The registrations export is the Attendees tab as shown (seeded demo attendees, because real registrations live on students' devices); the check-ins export is the real check-in records on this device.
+CSV files are built by `src/utils/csv.js` (Blob + `<a download>`, UTF-8 BOM for Excel). Cells starting with `=`, `+`, `-`, `@`, tab or CR get a leading `'` so a spreadsheet won't run them as formulas. The registrations export is the Attendees tab as shown (real registrations on this device first, then seeded demo attendees for seed events, because their other registrants live on students' devices); the check-ins export is the real check-in records on this device.
 
 ## Key modes
 

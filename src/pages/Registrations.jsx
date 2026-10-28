@@ -1,7 +1,6 @@
 import { useState } from 'react'
-import { useNavigate } from 'react-router-dom'
-import { Button, Badge } from '@figma/astraui'
-import { CalendarDays, MapPin, Ticket, ArrowRight, QrCode, BookOpen } from 'lucide-react'
+import { useNavigate, Link } from 'react-router-dom'
+import { CalendarDays, MapPin, Ticket, ArrowRight, QrCode } from 'lucide-react'
 import { useAuth } from '../context/AuthContext'
 import { useRegistrations } from '../context/RegistrationsContext'
 import { useEvents } from '../context/EventsContext'
@@ -40,121 +39,107 @@ export default function Registrations() {
       tags: [],
     }
 
-  const RegCard = ({ reg, i }) => {
-    const event = getFullEvent(reg)
-    return (
-      <div
-        className="bg-surface-bg rounded-corner-lg border border-border-primary overflow-hidden flex animate-fade-up"
-        style={{ animationDelay: `${i * 80}ms` }}
-      >
-        <div className="flex-shrink-0 relative overflow-hidden" style={{ width: 160, minHeight: 120 }}>
-          <img src={getRegCover(reg)} alt={reg.eventTitle} style={{ position: 'absolute', inset: 0, width: '100%', height: '100%', objectFit: 'cover', display: 'block' }} />
+  const RegCard = ({ reg, i }) => (
+    <article className="tk-card animate-fade-up" style={{ animationDelay: `${i * 80}ms` }}>
+      <div className="tk-cover">
+        <img
+          src={getRegCover(reg)}
+          alt={reg.eventTitle}
+          onError={e => { e.currentTarget.style.display = 'none' }}
+        />
+      </div>
+
+      <div className="tk-body">
+        <div className="tk-top">
+          <div className="tk-main">
+            <div className="tk-chips">
+              <span className={`tk-chip ${reg.attended ? 'tk-chip-success' : 'tk-chip-brand'}`}>
+                {reg.attended ? 'Attended' : 'Upcoming'}
+              </span>
+              {reg.eventCategory && <span className="tk-category">{reg.eventCategory}</span>}
+            </div>
+            <h3 className="tk-title">{reg.eventTitle}</h3>
+          </div>
+          <div className="tk-meta-right">
+            <p>Registered {reg.registeredAt}</p>
+            <p className="tk-code">{reg.ticketCode}</p>
+          </div>
         </div>
 
-        <div className="flex-1 p-xl flex flex-col justify-between gap-md">
-          <div>
-            <div className="flex items-start justify-between gap-xl">
-              <div>
-                <div className="flex gap-xs mb-sm flex-wrap">
-                  <Badge label={reg.attended ? 'Attended' : 'Upcoming'} variant={reg.attended ? 'success' : 'brand'} />
-                  <Badge label={reg.eventCategory} variant="default" />
-                </div>
-                <h3 className="text-label text-text-primary font-semibold">{reg.eventTitle}</h3>
-              </div>
-              <div className="text-right flex-shrink-0">
-                <p className="text-video-title text-text-tertiary">Registered {reg.registeredAt}</p>
-                <p className="text-video-title text-text-tertiary font-mono mt-xs">{reg.ticketCode}</p>
-              </div>
-            </div>
-            <div className="flex flex-col gap-xs mt-sm">
-              <div className="flex items-center gap-xs text-video-title text-text-secondary">
-                <CalendarDays size={12} /> <span>{reg.eventDate} · {reg.eventTime}</span>
-              </div>
-              <div className="flex items-center gap-xs text-video-title text-text-secondary">
-                <MapPin size={12} /> <span>{reg.eventLocation}</span>
-              </div>
-            </div>
+        <div className="tk-rows">
+          <div className="tk-row">
+            <CalendarDays size={16} aria-hidden="true" /> <span>{reg.eventDate} · {reg.eventTime}</span>
           </div>
+          <div className="tk-row">
+            <MapPin size={16} aria-hidden="true" /> <span>{reg.eventLocation}</span>
+          </div>
+        </div>
 
-          <div className="flex gap-md">
-            <Button
-              variant="neutral"
-              size="small"
-              iconStart={<QrCode size={14} />}
-              onClick={() => setQrTarget(reg)}
-            >
-              View QR ticket
-            </Button>
-            <Button
-              variant="subtle"
-              size="small"
-              iconEnd={<ArrowRight size={14} />}
-              onClick={() => navigate(`/events/${reg.eventSlug}`)}
-            >
-              Event details
-            </Button>
-          </div>
+        <div className="tk-actions">
+          <button type="button" className="tk-btn-outline" onClick={() => setQrTarget(reg)}>
+            <QrCode size={16} aria-hidden="true" /> View QR Ticket
+          </button>
+          <Link className="tk-link" to={`/events/${reg.eventSlug}`}>
+            Event details <ArrowRight size={14} aria-hidden="true" />
+          </Link>
         </div>
       </div>
-    )
-  }
+    </article>
+  )
 
   return (
-    <div className="p-2xl max-w-4xl mx-auto">
-      <div className="mb-xl animate-fade-up">
-        <h1 className="text-title text-text-primary">My Tickets</h1>
-        <p className="text-label-sm text-text-secondary mt-xs">
+    <>
+    <div className="tk-page p-2xl animate-fade-up">
+      <header>
+        <h1 className="act-h1 text-text-primary">My <span className="act-accent">Tickets</span></h1>
+        <p className="act-subtitle">
           {myRegs.length} registration{myRegs.length !== 1 ? 's' : ''} · {upcoming.length} upcoming
         </p>
-      </div>
+      </header>
 
       {myRegs.length === 0 ? (
-        <div
-          className="bg-surface-bg rounded-corner-lg p-3xl flex flex-col items-center gap-lg text-center animate-fade-in"
-          style={{ border: '2px dashed var(--border-primary)' }}
-        >
-          <div className="rounded-corner-lg p-xl" style={{ background: 'var(--brand-tertiary)' }}>
-            <BookOpen size={32} className="text-brand-primary" />
+        <div className="tk-empty animate-fade-in">
+          <div className="tk-empty-icon">
+            <Ticket size={32} aria-hidden="true" />
           </div>
           <div>
-            <p className="text-label text-text-primary font-semibold">No tickets yet</p>
-            <p className="text-label-sm text-text-secondary mt-xs">
-              Register for an event to see your QR ticket here.
-            </p>
+            <p className="tk-empty-title">No tickets yet</p>
+            <p className="tk-empty-text">Register for an event to see your QR ticket here.</p>
           </div>
-          <Button variant="primary" iconEnd={<ArrowRight size={16} />} onClick={() => navigate('/events')}>
-            Browse events
-          </Button>
+          <button type="button" className="tk-btn-primary" onClick={() => navigate('/events')}>
+            Browse events <ArrowRight size={16} aria-hidden="true" />
+          </button>
         </div>
       ) : (
-        <div className="flex flex-col gap-2xl">
+        <div className="tk-sections">
           {upcoming.length > 0 && (
-            <section>
-              <h2 className="text-label text-text-primary font-semibold mb-lg flex items-center gap-sm">
-                <Ticket size={16} className="text-brand-primary" />
+            <section className="tk-section">
+              <h2 className="tk-section-title">
+                <CalendarDays size={18} aria-hidden="true" />
                 Upcoming ({upcoming.length})
               </h2>
-              <div className="flex flex-col gap-lg">
+              <div className="tk-list">
                 {upcoming.map((reg, i) => <RegCard key={reg.id} reg={reg} i={i} />)}
               </div>
             </section>
           )}
 
           {attended.length > 0 && (
-            <section>
-              <h2 className="text-label text-text-secondary font-semibold mb-lg flex items-center gap-sm">
-                <CalendarDays size={16} className="text-text-tertiary" />
+            <section className="tk-section">
+              <h2 className="tk-section-title">
+                <CalendarDays size={18} aria-hidden="true" />
                 Past ({attended.length})
               </h2>
-              <div className="flex flex-col gap-lg">
+              <div className="tk-list">
                 {attended.map((reg, i) => <RegCard key={reg.id} reg={reg} i={i} />)}
               </div>
             </section>
           )}
         </div>
       )}
+    </div>
 
-      {qrTarget && (
+    {qrTarget && (
         <QRTicketModal
           event={getFullEvent(qrTarget)}
           ticketCode={qrTarget.ticketCode}
@@ -164,6 +149,6 @@ export default function Registrations() {
           onClose={() => setQrTarget(null)}
         />
       )}
-    </div>
+    </>
   )
 }

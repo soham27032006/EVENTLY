@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { useNavigate } from 'react-router-dom'
-import { Button, Badge, Modal } from '@figma/astraui'
-import { Plus, CalendarDays, Users, TrendingUp, Ticket, Edit2, Trash2, Settings, Eye, ScanLine, Crown } from 'lucide-react'
+import { Button, Modal } from '@figma/astraui'
+import { Plus, CalendarDays, Users, TrendingUp, Ticket, Edit2, Trash2, Settings, Eye, ScanLine, Crown, MapPin, Sparkles } from 'lucide-react'
 import { useAuth } from '../context/AuthContext'
 import { useEvents } from '../context/EventsContext'
 import { usePlan } from '../context/SubscriptionContext'
@@ -11,15 +11,14 @@ import { getEventCover } from '../utils/eventCover'
 
 function StatCard({ icon: Icon, label, value, sub }) {
   return (
-    <div className="bg-surface-bg rounded-corner-lg p-xl flex flex-col gap-md card-lift-static">
-      <div className="flex items-center justify-between">
-        <span className="text-label-sm text-text-secondary">{label}</span>
-        <div className="rounded-corner-md p-sm" style={{ background: 'var(--brand-tertiary)' }}>
-          <Icon size={16} className="text-brand-primary" />
-        </div>
+    <div className="od-card od-stat">
+      <div className="od-stat-tile"><Icon size={22} /></div>
+      <div className="od-stat-body">
+        <span className="od-stat-label">{label}</span>
+        <p className="od-stat-value">{value}</p>
+        {sub && <p className="od-stat-caption">{sub}</p>}
       </div>
-      <p className="text-display text-text-primary" style={{ fontSize: '2rem', fontWeight: 700 }}>{value}</p>
-      {sub && <p className="text-video-title text-text-tertiary">{sub}</p>}
+      <Icon size={72} className="od-stat-deco" aria-hidden="true" />
     </div>
   )
 }
@@ -47,171 +46,131 @@ export default function OrgDashboard() {
   const targetEvent = myEvents.find(e => e.id === deleteTarget)
 
   return (
-    <div className="p-2xl max-w-6xl mx-auto flex flex-col gap-2xl animate-fade-up">
-      <div className="flex flex-wrap gap-lg items-start justify-between">
+    <>
+    <div className="od-page p-2xl animate-fade-up">
+      <div className="od-header">
         <div>
-          <p className="text-label-sm text-text-secondary mb-xs">Welcome back,</p>
-          <h1 className="text-title text-text-primary">{user?.name}</h1>
-          {user?.club && (
-            <p className="text-label-sm text-text-tertiary mt-xs">{user.club}</p>
-          )}
+          <h1 className="act-h1 text-text-primary">My <span className="act-accent">Events</span></h1>
         </div>
-        <div className="flex flex-wrap items-center gap-md">
-          <Button variant="neutral" iconStart={<Crown size={16} />} onClick={() => navigate('/pricing')}>
-            {plan.name} plan
-          </Button>
-          <Button
-            variant="neutral"
-            iconStart={<ScanLine size={16} />}
-            onClick={() => navigate('/org/check-in')}
-          >
-            Scan Ticket
-          </Button>
-          <Button
-            variant="primary"
-            iconStart={<Plus size={16} />}
-            onClick={() => navigate('/org/events/create')}
-          >
-            Create Event
-          </Button>
+        <div className="od-actions">
+          <button type="button" className="od-btn-outline" onClick={() => navigate('/pricing')}>
+            <Crown size={16} /> {plan.name} plan
+          </button>
+          <button type="button" className="od-btn-outline" onClick={() => navigate('/org/check-in')}>
+            <ScanLine size={16} /> Scan Ticket
+          </button>
+          <button type="button" className="od-btn-primary" onClick={() => navigate('/org/events/create')}>
+            <Plus size={16} /> Create Event
+          </button>
         </div>
       </div>
 
-      <div className="stat-grid grid gap-lg">
+      <div className="od-stats">
         <StatCard icon={CalendarDays} label="My Events" value={String(myEvents.length)} sub="total created" />
         <StatCard icon={Users} label="Total Registrations" value={String(totalRegistered)} sub={`across ${myEvents.length} ${myEvents.length === 1 ? 'event' : 'events'}`} />
         <StatCard icon={TrendingUp} label="Live Events" value={String(liveEvents)} sub="open for registration" />
         <StatCard icon={Ticket} label="Fill Rate" value={`${fillRate}%`} sub="avg capacity used" />
       </div>
 
-      <div>
-        <div className="flex items-center justify-between mb-lg">
-          <h2 className="text-label text-text-primary font-semibold">My Events</h2>
-          <span className="text-video-title text-text-tertiary">{myEvents.length} event{myEvents.length !== 1 ? 's' : ''}</span>
+      <section className="od-card od-list-card">
+        <div className="od-list-head">
+          <h2 className="od-list-title"><CalendarDays size={20} className="od-muted-icon" /> All events</h2>
+          <span className="od-count">{myEvents.length} event{myEvents.length !== 1 ? 's' : ''}</span>
         </div>
 
         {myEvents.length === 0 ? (
-          <div
-            className="bg-surface-bg rounded-corner-lg p-3xl flex flex-col items-center gap-lg text-center"
-            style={{ border: '2px dashed var(--border-primary)' }}
-          >
-            <div className="rounded-corner-lg p-xl" style={{ background: 'var(--brand-tertiary)' }}>
-              <CalendarDays size={32} className="text-brand-primary" />
+          <div className="od-empty">
+            <div className="od-empty-art">
+              <div className="od-empty-circle"><CalendarDays size={36} /></div>
+              <Sparkles size={18} className="od-spark od-spark-1" aria-hidden="true" />
+              <Sparkles size={14} className="od-spark od-spark-2" aria-hidden="true" />
             </div>
             <div>
-              <p className="text-label text-text-primary font-semibold">No events yet</p>
-              <p className="text-label-sm text-text-secondary mt-xs">Create your first event to get started.</p>
+              <p className="od-empty-title">No events yet</p>
+              <p className="od-empty-text">Create your first event to get started.</p>
             </div>
-            <Button variant="primary" iconStart={<Plus size={16} />} onClick={() => navigate('/org/events/create')}>
-              Create your first event
-            </Button>
+            <button type="button" className="od-btn-primary" onClick={() => navigate('/org/events/create')}>
+              <Plus size={16} /> Create your first event
+            </button>
           </div>
         ) : (
-          <div className="flex flex-col gap-md">
+          <ul className="od-list">
             {myEvents.map(event => {
               const config = statusConfig[event.status] ?? statusConfig.open
               const fillPct = event.capacity > 0 ? Math.round((event.registered / event.capacity) * 100) : 0
+              const level = fillPct >= 90 ? 'is-high' : fillPct >= 70 ? 'is-mid' : ''
               return (
-                <div
-                  key={event.id}
-                  className="org-event-row bg-surface-bg rounded-corner-lg overflow-hidden flex"
-                  style={{ border: '1px solid var(--border-primary)' }}
-                >
-                  {/* no fixed height: the thumb stretches to the row height so it
-                      never leaves a gap under the image */}
-                  <div className="org-event-thumb flex-shrink-0 relative overflow-hidden self-stretch">
-                    <img
-                      src={getEventCover(event)}
-                      alt={event.title}
-                      style={{ position: 'absolute', inset: 0, width: '100%', height: '100%', objectFit: 'cover', display: 'block' }}
-                    />
+                <li key={event.id} className="od-row">
+                  <div className="od-thumb">
+                    <img src={getEventCover(event)} alt={event.title} />
                   </div>
 
-                  <div className="org-event-body flex-1 flex items-center gap-xl p-lg min-w-0">
-                    <div className="org-event-title flex-1 min-w-0">
-                      <div className="flex items-center gap-sm mb-xs flex-wrap">
-                        <Badge label={config.label} variant={config.variant} />
-                        <Badge label={event.category} variant="default" />
-                        <PriorityBadge email={event.createdByEmail} />
-                      </div>
-                      <p className="text-label text-text-primary font-semibold truncate">{event.title}</p>
-                      <p className="text-video-title text-text-tertiary mt-xs">{event.date} · {event.location}</p>
+                  <div className="od-row-main">
+                    <div className="od-chips">
+                      <span className={`od-chip od-chip-${config.variant}`}>{config.label}</span>
+                      <span className="od-chip od-chip-muted">{event.category}</span>
+                      <PriorityBadge email={event.createdByEmail} />
                     </div>
-
-                    <div className="flex-shrink-0 text-center" style={{ width: 120 }}>
-                      <p className="text-label-sm text-text-secondary mb-xs">
-                        {event.registered} / {event.capacity}
-                      </p>
-                      <div className="h-1.5 rounded-full overflow-hidden" style={{ background: 'var(--border-primary)' }}>
-                        <div
-                          className="h-full rounded-full transition-all"
-                          style={{
-                            width: `${fillPct}%`,
-                            background: fillPct >= 90 ? 'var(--danger)' : fillPct >= 70 ? 'var(--warning)' : 'var(--success)',
-                          }}
-                        />
-                      </div>
-                      <p className="text-video-title text-text-tertiary mt-xs">{fillPct}% filled</p>
-                    </div>
-
-                    <div className="flex items-center gap-sm flex-shrink-0">
-                      <button
-                        title="View event"
-                        className="rounded-corner-sm p-sm text-text-secondary hover:text-text-primary hover:bg-brand-tertiary transition-colors"
-                        onClick={() => navigate(`/events/${event.slug}`)}
-                      >
-                        <Eye size={16} />
-                      </button>
-                      <button
-                        title="Manage attendees"
-                        className="rounded-corner-sm p-sm text-text-secondary hover:text-text-primary hover:bg-brand-tertiary transition-colors"
-                        onClick={() => navigate(`/org/events/${event.id}/manage`)}
-                      >
-                        <Users size={16} />
-                      </button>
-                      <button
-                        title="Edit event"
-                        className="rounded-corner-sm p-sm text-text-secondary hover:text-text-primary hover:bg-brand-tertiary transition-colors"
-                        onClick={() => navigate(`/org/events/${event.id}/edit`)}
-                      >
-                        <Edit2 size={16} />
-                      </button>
-                      <button
-                        title="Delete event"
-                        className="rounded-corner-sm p-sm text-danger hover:bg-brand-tertiary transition-colors"
-                        onClick={() => setDeleteTarget(event.id)}
-                      >
-                        <Trash2 size={16} />
-                      </button>
-                    </div>
+                    <p className="od-row-title">{event.title}</p>
+                    <p className="od-row-meta">
+                      <CalendarDays size={13} /> {event.date}
+                      <span className="od-dot" aria-hidden="true">·</span>
+                      <MapPin size={13} /> {event.location}
+                    </p>
                   </div>
-                </div>
+
+                  <div className="od-progress">
+                    <div className="od-progress-top">
+                      <span>{event.registered} / {event.capacity}</span>
+                      <span className="od-progress-pct">{fillPct}%</span>
+                    </div>
+                    <div className="od-bar">
+                      <div className={`od-bar-fill ${level}`} style={{ width: `${Math.min(fillPct, 100)}%` }} />
+                    </div>
+                    <p className="od-progress-cap">registrations filled</p>
+                  </div>
+
+                  <div className="od-row-actions">
+                    <button type="button" title="View event" aria-label="View event" className="od-icon-btn" onClick={() => navigate(`/events/${event.slug}`)}>
+                      <Eye size={16} />
+                    </button>
+                    <button type="button" title="Edit event" aria-label="Edit event" className="od-icon-btn" onClick={() => navigate(`/org/events/${event.id}/edit`)}>
+                      <Edit2 size={16} />
+                    </button>
+                    <button type="button" title="Delete event" aria-label="Delete event" className="od-icon-btn od-icon-danger" onClick={() => setDeleteTarget(event.id)}>
+                      <Trash2 size={16} />
+                    </button>
+                    <button type="button" title="Manage attendees" className="od-manage-btn" onClick={() => navigate(`/org/events/${event.id}/manage`)}>
+                      <Users size={15} /> Manage
+                    </button>
+                  </div>
+                </li>
               )
             })}
-          </div>
+          </ul>
         )}
-      </div>
+      </section>
 
       {myEvents.length === 0 && (
-        <div className="bg-surface-bg rounded-corner-lg p-xl" style={{ border: '1px solid var(--border-primary)' }}>
-          <h3 className="text-label text-text-primary font-semibold mb-md">Getting started as an organiser</h3>
-          <div className="getting-started-grid grid gap-md">
+        <section className="od-card">
+          <h3 className="od-list-title od-guide-title">Getting started as an organiser</h3>
+          <div className="od-guide">
             {[
               { icon: Plus, title: 'Create an event', desc: 'Fill in the event details and publish it for students to discover.' },
               { icon: Users, title: 'Manage registrations', desc: 'See who registered and monitor your event capacity in real time.' },
               { icon: Settings, title: 'Update event details', desc: 'Edit capacity, status, time, or location any time before the event.' },
-            ].map(({ icon: Icon, title, desc }) => (
-              <div key={title} className="flex flex-col gap-sm">
-                <div className="rounded-corner-sm p-sm w-fit" style={{ background: 'var(--brand-tertiary)' }}>
-                  <Icon size={14} className="text-brand-primary" />
-                </div>
-                <p className="text-label-sm text-text-primary font-semibold">{title}</p>
-                <p className="text-video-title text-text-secondary" style={{ lineHeight: 1.6 }}>{desc}</p>
+            ].map(({ icon: Icon, title, desc }, i) => (
+              <div key={title} className="od-guide-step">
+                <div className="od-guide-icon"><Icon size={16} /></div>
+                <span className="od-guide-num">0{i + 1}</span>
+                <p className="od-guide-name">{title}</p>
+                <p className="od-guide-desc">{desc}</p>
               </div>
             ))}
           </div>
-        </div>
+        </section>
       )}
+    </div>
 
       <Modal
         isOpen={deleteTarget !== null}
@@ -233,6 +192,6 @@ export default function OrgDashboard() {
           </p>
         </div>
       </Modal>
-    </div>
+    </>
   )
 }

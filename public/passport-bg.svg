@@ -1,0 +1,42 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1440 900" preserveAspectRatio="xMidYMid slice" fill="none">
+  <defs>
+    <radialGradient id="glow" cx="1180" cy="120" r="520" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#8b5cf6" stop-opacity="0.28"/>
+      <stop offset="0.5" stop-color="#5250f3" stop-opacity="0.1"/>
+      <stop offset="1" stop-color="#5250f3" stop-opacity="0"/>
+    </radialGradient>
+    <g id="plane">
+      <path d="M0 0 L46 16 L0 32 L8 16 Z" fill="#8b5cf6" fill-opacity="0.3"/>
+      <path d="M14 16 L-2 -6 L6 -6 L28 16 L6 38 L-2 38 Z" fill="#5250f3" fill-opacity="0.22"/>
+    </g>
+  </defs>
+
+  <rect width="1440" height="900" fill="url(#glow)"/>
+
+  <!-- Top-right passport stamp -->
+  <g transform="translate(1180 150) rotate(-12)" stroke="#8b5cf6" stroke-opacity="0.28" stroke-width="3">
+    <rect x="-150" y="-95" width="300" height="190" rx="18"/>
+    <rect x="-136" y="-81" width="272" height="162" rx="12" stroke-width="1.5" stroke-dasharray="6 6"/>
+    <circle cx="0" cy="0" r="40"/>
+    <ellipse cx="0" cy="0" rx="18" ry="40" stroke-width="2"/>
+    <line x1="-40" y1="0" x2="40" y2="0" stroke-width="2"/>
+    <path d="M-35 -20 Q0 -12 35 -20 M-35 20 Q0 12 35 20" stroke-width="2"/>
+    <text x="0" y="-54" text-anchor="middle" font-family="Arial, sans-serif" font-size="24" font-weight="700" letter-spacing="6" fill="#8b5cf6" fill-opacity="0.3" stroke="none">EVENTLY</text>
+    <text x="0" y="70" text-anchor="middle" font-family="Arial, sans-serif" font-size="15" font-weight="700" letter-spacing="4" fill="#8b5cf6" fill-opacity="0.3" stroke="none">CAMPUS PASSPORT</text>
+  </g>
+
+  <!-- Top-right airplane + dashed flight path down the right side -->
+  <use href="#plane" transform="translate(1340 300) rotate(110)"/>
+  <path d="M1330 330 C1420 460 1260 560 1370 700 S1300 860 1250 900" stroke="#5250f3" stroke-opacity="0.25" stroke-width="2" stroke-dasharray="8 10"/>
+
+  <!-- Bottom-left airplane + dashed curve rising up the left side -->
+  <use href="#plane" transform="translate(80 800) rotate(-70)"/>
+  <path d="M100 770 C30 640 170 540 70 420 S120 220 40 80" stroke="#5250f3" stroke-opacity="0.25" stroke-width="2" stroke-dasharray="8 10"/>
+
+  <!-- Bottom-right stamp -->
+  <g transform="translate(1210 790) rotate(8)" stroke="#8b5cf6" stroke-opacity="0.22" stroke-width="3">
+    <rect x="-170" y="-42" width="340" height="84" rx="12"/>
+    <rect x="-158" y="-30" width="316" height="60" rx="8" stroke-width="1.5"/>
+    <text x="0" y="8" text-anchor="middle" font-family="Arial, sans-serif" font-size="20" font-weight="700" letter-spacing="3" fill="#8b5cf6" fill-opacity="0.26" stroke="none">COLLECT. ATTEND. GROW.</text>
+  </g>
+</svg>

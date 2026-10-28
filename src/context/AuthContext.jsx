@@ -16,7 +16,10 @@ const isValidSession = (u) =>
 export function AuthProvider({ children }) {
   const [user, setUser] = useState(() => {
     try {
-      const stored = JSON.parse(localStorage.getItem('evently-session'))
+      // ponytail: session is per tab (sessionStorage) so one browser can run an
+      // organiser tab and a student tab side by side while sharing event data in
+      // localStorage. Real cross-device sharing needs a backend.
+      const stored = JSON.parse(sessionStorage.getItem('evently-session'))
       return isValidSession(stored) ? stored : null
     } catch {
       return null
@@ -25,17 +28,17 @@ export function AuthProvider({ children }) {
 
   useEffect(() => {
     if (user) {
-      localStorage.setItem('evently-session', JSON.stringify(user))
+      sessionStorage.setItem('evently-session', JSON.stringify(user))
       localStorage.setItem('evently-saved-email', user.email)
     } else {
-      localStorage.removeItem('evently-session')
+      sessionStorage.removeItem('evently-session')
     }
   }, [user])
 
   const login = (u) => setUser(u)
   const logout = () => {
     setUser(null)
-    localStorage.removeItem('evently-session')
+    sessionStorage.removeItem('evently-session')
   }
 
   return (

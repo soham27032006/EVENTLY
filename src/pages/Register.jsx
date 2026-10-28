@@ -1,8 +1,7 @@
 import { useState, useId } from 'react'
 import { useParams, useNavigate } from 'react-router-dom'
-import { Button, Checkbox, Badge, ButtonGroup } from '@figma/astraui'
-import { InputField } from '../components/fields'
-import { ArrowLeft, ArrowRight, CalendarDays, MapPin, CheckCircle2, ChevronDown } from 'lucide-react'
+import { Button, Badge } from '@figma/astraui'
+import { ArrowLeft, ArrowRight, CalendarDays, MapPin, ChevronDown, User, Mail, GraduationCap, Check, QrCode, ClipboardList, Clock } from 'lucide-react'
 import { statusConfig } from '../data/events'
 import { getEventCover } from '../utils/eventCover'
 import { hasEventPassed } from '../utils/eventDate'
@@ -15,37 +14,45 @@ function generateCode() {
   return 'EVT-' + Math.random().toString(36).toUpperCase().slice(2, 8)
 }
 
-function NativeSelect({ label, value, onChange, options, placeholder }) {
+function Field({ label, icon: Icon, error, children, id }) {
+  return (
+    <div className={`rg-field${error ? ' has-error' : ''}`}>
+      <label htmlFor={id} className="rg-label">{label}</label>
+      <div className="rg-control">
+        <Icon size={18} className="rg-control-icon" aria-hidden="true" />
+        {children}
+      </div>
+      {error && <p id={`${id}-error`} className="rg-error">{error}</p>}
+    </div>
+  )
+}
+
+function NativeSelect({ label, value, onChange, options, placeholder, error }) {
   const id = useId()
   return (
-    <div className="flex flex-col gap-sm">
-      <label htmlFor={id} className="text-label-sm text-text-primary font-semibold">{label}</label>
-      <div className="relative">
-        <select
-          id={id}
-          name={id}
-          value={value}
-          onChange={(e) => onChange(e.target.value)}
-          className="w-full appearance-none rounded-corner-md border border-border-primary text-label-sm text-text-primary bg-input-bg px-lg py-md pr-2xl focus:outline-none focus:border-border-selected transition-colors cursor-pointer"
-          style={{ lineHeight: 1.4 }}
-        >
-          {placeholder && (
-            <option value="" disabled>
-              {placeholder}
-            </option>
-          )}
-          {options.map((o) => (
-            <option key={o.value} value={o.value}>
-              {o.label}
-            </option>
-          ))}
-        </select>
-        <ChevronDown
-          size={14}
-          className="absolute right-lg top-1/2 -translate-y-1/2 text-text-secondary pointer-events-none"
-        />
-      </div>
-    </div>
+    <Field label={label} icon={GraduationCap} error={error} id={id}>
+      <select
+        id={id}
+        name={id}
+        value={value}
+        onChange={(e) => onChange(e.target.value)}
+        className="rg-input rg-select"
+        aria-invalid={!!error}
+        aria-describedby={error ? `${id}-error` : undefined}
+      >
+        {placeholder && (
+          <option value="" disabled>
+            {placeholder}
+          </option>
+        )}
+        {options.map((o) => (
+          <option key={o.value} value={o.value}>
+            {o.label}
+          </option>
+        ))}
+      </select>
+      <ChevronDown size={16} className="rg-select-chevron" aria-hidden="true" />
+    </Field>
   )
 }
 
@@ -85,6 +92,7 @@ export default function Register() {
   }
 
   const sc = statusConfig[event.status]
+  const cover = getEventCover(event)
 
   const validate = () => {
     const e = {}
@@ -127,7 +135,7 @@ export default function Register() {
       eventDate: event.date,
       eventTime: event.time,
       eventLocation: event.location,
-      eventCoverPhoto: getEventCover(event),
+      eventCoverPhoto: cover,
       eventCategory: event.category,
       eventStatus: event.status,
       ticketCode: code,
@@ -145,119 +153,163 @@ export default function Register() {
 
   return (
     <>
-      <div className="p-2xl">
-        <button
-          className="flex items-center gap-sm text-text-secondary hover:text-text-primary transition-colors mb-xl"
-          onClick={() => navigate(`/events/${slug}`)}
-        >
-          <ArrowLeft size={16} />
-          <span className="text-label-sm">Back to event</span>
-        </button>
+      <div className="rg-page p-2xl">
+        {/* Ambient glow from the event cover, continuing the event detail page. */}
+        <div className="rg-ambient" aria-hidden="true">
+          <img src={cover} alt="" />
+        </div>
 
-        {/* Left-aligned like the event detail page instead of a centred column,
-            so the back link and the form share one edge. */}
-        <div className="register-layout grid gap-2xl" style={{ maxWidth: 1480 }}>
-          <div className="flex flex-col gap-xl">
-            <div className="animate-fade-up">
-              <h1 className="text-title text-text-primary">Register for event</h1>
-              <p className="text-label-sm text-text-secondary mt-xs">
-                Fill in your details — you'll get a QR ticket immediately.
-              </p>
-            </div>
+        <div className="rg-top">
+          <button type="button" className="rg-back" onClick={() => navigate(`/events/${slug}`)}>
+            <ArrowLeft size={16} />
+            <span>Back to event</span>
+          </button>
 
-            <form onSubmit={handleSubmit} className="flex flex-col gap-xl">
-              <div className="bg-surface-bg rounded-corner-lg p-xl flex flex-col gap-lg animate-fade-up delay-100">
-                <h2 className="text-label text-text-primary font-semibold">Your details</h2>
-                <InputField
-                  label="Full name"
-                  id="fullName"
-                  name="fullName"
-                  autoComplete="name"
-                  placeholder="e.g. Sarah Ahmed"
-                  value={name}
-                  onChange={(v) => { setName(v); setErrors((p) => ({ ...p, name: '' })) }}
-                />
-                {errors.name && <p className="text-label-sm text-danger -mt-md">{errors.name}</p>}
+          <ol className="rg-steps" aria-label="Registration steps">
+            <li className="rg-step is-active" aria-current="step">
+              <span className="rg-step-dot">1</span><span className="rg-step-label">Details</span>
+            </li>
+            <li className="rg-step-line" aria-hidden="true" />
+            <li className="rg-step">
+              <span className="rg-step-dot">2</span><span className="rg-step-label">Confirm</span>
+            </li>
+            <li className="rg-step-line" aria-hidden="true" />
+            <li className="rg-step">
+              <span className="rg-step-dot">3</span><span className="rg-step-label">QR ticket</span>
+            </li>
+          </ol>
+        </div>
 
-                <InputField
-                  label="University email"
-                  id="email"
-                  name="email"
-                  type="email"
-                  autoComplete="email"
-                  placeholder="you@university.edu.in"
-                  value={email}
-                  onChange={(v) => { setEmail(v); setErrors((p) => ({ ...p, email: '' })) }}
-                />
-                {errors.email && <p className="text-label-sm text-danger -mt-md">{errors.email}</p>}
+        <div className="rg-layout">
+          <div className="rg-main">
+            <header className="animate-fade-up">
+              <h1 className="act-h1">Register for <span className="act-accent">event</span></h1>
+              <p className="act-subtitle">Fill in your details — you'll get a QR ticket immediately.</p>
+            </header>
 
-                <NativeSelect
-                  label="Year of study"
-                  value={year}
-                  onChange={(v) => { setYear(v); setErrors((p) => ({ ...p, year: '' })) }}
-                  placeholder="Select your year"
-                  options={[
-                    { value: '1', label: '1st Year' },
-                    { value: '2', label: '2nd Year' },
-                    { value: '3', label: '3rd Year' },
-                    { value: '4', label: '4th Year' },
-                    { value: 'pg', label: 'Postgraduate' },
-                  ]}
-                />
-                {errors.year && <p className="text-label-sm text-danger -mt-md">{errors.year}</p>}
-              </div>
+            <form onSubmit={handleSubmit} className="rg-form">
+              <section className="rg-card animate-fade-up delay-100">
+                <h2 className="rg-card-title">
+                  <span className="rg-card-tile"><ClipboardList size={18} /></span>
+                  Your details
+                </h2>
 
-              <div className="bg-surface-bg rounded-corner-lg p-xl animate-fade-up delay-200">
-                <Checkbox
-                  label="I agree to the event terms"
-                  description="By registering you agree to the organiser's terms and the Evently code of conduct."
-                  defaultChecked={agreed}
-                  onChange={setAgreed}
-                />
-                {errors.agreed && <p className="text-label-sm text-danger mt-sm">{errors.agreed}</p>}
-              </div>
+                <div className="rg-fields">
+                  <Field label="Full name" icon={User} error={errors.name} id="fullName">
+                    <input
+                      id="fullName"
+                      name="fullName"
+                      autoComplete="name"
+                      placeholder="e.g. Sarah Ahmed"
+                      className="rg-input"
+                      value={name}
+                      aria-invalid={!!errors.name}
+                      aria-describedby={errors.name ? 'fullName-error' : undefined}
+                      onChange={(e) => { setName(e.target.value); setErrors((p) => ({ ...p, name: '' })) }}
+                    />
+                  </Field>
 
-              <div className="animate-fade-up delay-400">
-                <ButtonGroup align="end" className="flex-wrap">
-                  <Button variant="neutral" type="button" onClick={() => navigate(`/events/${slug}`)}>
+                  <Field label="University email" icon={Mail} error={errors.email} id="email">
+                    <input
+                      id="email"
+                      name="email"
+                      type="email"
+                      autoComplete="email"
+                      placeholder="you@university.edu.in"
+                      className="rg-input"
+                      value={email}
+                      aria-invalid={!!errors.email}
+                      aria-describedby={errors.email ? 'email-error' : undefined}
+                      onChange={(e) => { setEmail(e.target.value); setErrors((p) => ({ ...p, email: '' })) }}
+                    />
+                  </Field>
+
+                  <NativeSelect
+                    label="Year of study"
+                    value={year}
+                    error={errors.year}
+                    onChange={(v) => { setYear(v); setErrors((p) => ({ ...p, year: '' })) }}
+                    placeholder="Select your year"
+                    options={[
+                      { value: '1', label: '1st Year' },
+                      { value: '2', label: '2nd Year' },
+                      { value: '3', label: '3rd Year' },
+                      { value: '4', label: '4th Year' },
+                      { value: 'pg', label: 'Postgraduate' },
+                    ]}
+                  />
+                </div>
+
+                <div className="rg-divider" />
+
+                <label className={`rg-terms${agreed ? ' is-checked' : ''}`}>
+                  <input
+                    type="checkbox"
+                    className="rg-terms-input"
+                    checked={agreed}
+                    aria-invalid={!!errors.agreed}
+                    aria-describedby={errors.agreed ? 'terms-error' : undefined}
+                    onChange={(e) => setAgreed(e.target.checked)}
+                  />
+                  <span className="rg-check" aria-hidden="true"><Check size={14} strokeWidth={3} /></span>
+                  <span className="rg-terms-body">
+                    <span className="rg-terms-title">I agree to the event terms</span>
+                    <span className="rg-terms-desc">By registering you agree to the organiser's terms and the Evently code of conduct.</span>
+                  </span>
+                </label>
+                {errors.agreed && <p id="terms-error" className="rg-error rg-error-box">{errors.agreed}</p>}
+              </section>
+
+              <div className="rg-actions animate-fade-up delay-200">
+                <div className="rg-actions-btns">
+                  <button type="button" className="rg-btn-ghost" onClick={() => navigate(`/events/${slug}`)}>
                     Cancel
-                  </Button>
-                  <Button variant="primary" type="submit" iconEnd={<ArrowRight size={16} />}>
-                    Register — get QR ticket
-                  </Button>
-                </ButtonGroup>
+                  </button>
+                  <button type="submit" className="rg-cta">
+                    Register — get QR ticket <ArrowRight size={18} />
+                  </button>
+                </div>
               </div>
             </form>
           </div>
 
-          <div className="animate-fade-up delay-100">
-            <div className="bg-surface-bg rounded-corner-lg overflow-hidden border border-border-primary sticky top-2xl">
-              <div className="relative overflow-hidden" style={{ aspectRatio: '4/3' }}>
-                <img src={getEventCover(event)} alt={event.title} style={{ position: 'absolute', inset: 0, width: '100%', height: '100%', objectFit: 'cover', display: 'block' }} />
+          <aside className="rg-side animate-fade-up delay-100">
+            <div className="rg-summary">
+              <div className="rg-cover">
+                <img src={cover} alt={event.title} />
+                <div className="rg-cover-overlay">
+                  <div className="rg-badges">
+                    <Badge label={sc.label} variant={sc.variant} />
+                    <Badge label={event.category} variant="secondary" />
+                  </div>
+                </div>
               </div>
-              <div className="p-xl flex flex-col gap-lg">
-                <div className="flex gap-xs flex-wrap">
-                  <Badge label={sc.label} variant={sc.variant} />
-                  <Badge label={event.category} variant="secondary" />
-                </div>
-                <h3 className="text-label text-text-primary font-semibold">{event.title}</h3>
-                <div className="flex flex-col gap-xs">
-                  <div className="flex items-center gap-xs text-video-title text-text-secondary">
-                    <CalendarDays size={12} /> <span>{event.date}</span>
-                  </div>
-                  <div className="flex items-center gap-xs text-video-title text-text-secondary">
-                    <MapPin size={12} /> <span>{event.location}</span>
-                  </div>
-                </div>
-                <div className="bg-brand-tertiary rounded-corner-md p-lg flex items-start gap-md">
-                  <CheckCircle2 size={16} className="text-brand-primary mt-xs flex-shrink-0" />
-                  <p className="text-video-title text-text-secondary">
+              <div className="rg-summary-body">
+                <span className="rg-eyebrow">You're registering for</span>
+                <h3 className="rg-summary-title">{event.title}</h3>
+                <ul className="rg-facts">
+                  <li>
+                    <span className="rg-tile"><CalendarDays size={18} /></span>
+                    <span>
+                      <span className="rg-fact">{event.date}</span>
+                      {event.time && <span className="rg-fact-sub"><Clock size={12} /> {event.time}</span>}
+                    </span>
+                  </li>
+                  <li>
+                    <span className="rg-tile"><MapPin size={18} /></span>
+                    <span className="rg-fact">{event.location}</span>
+                  </li>
+                </ul>
+                <div className="rg-hint">
+                  <span className="rg-hint-icon"><QrCode size={22} /></span>
+                  <p>
+                    <strong>Instant QR ticket</strong>
                     You'll get a QR ticket in a popup right after registering.
                   </p>
                 </div>
               </div>
             </div>
-          </div>
+          </aside>
         </div>
       </div>
 

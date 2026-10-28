@@ -1,10 +1,15 @@
 import { Link } from 'react-router-dom'
-import { Button, Badge } from '@figma/astraui'
-import { Award, Printer, CalendarDays, Hourglass, TrendingUp } from 'lucide-react'
+import { Badge } from '@figma/astraui'
+import { Award, Printer, CalendarDays, Hourglass, TrendingUp, Clock, Hash, Ticket, ArrowRight, Trophy } from 'lucide-react'
+import { awardTier } from '../utils/certificate'
 import { useAuth } from '../context/AuthContext'
 import { useCertificates } from '../context/CertificatesContext'
 import { useRegistrations } from '../context/RegistrationsContext'
+import { useEvents } from '../context/EventsContext'
 import { formatCheckInTime } from '../utils/checkIn'
+import { getEventCover } from '../utils/eventCover'
+
+const hideBrokenImg = (e) => { e.currentTarget.style.visibility = 'hidden' }
 
 // Activity Passport: built only from certificates the student imported (issued by
 // organisers from real check-ins). Registrations appear only in the unverified
@@ -13,6 +18,7 @@ export default function Passport() {
   const { user } = useAuth()
   const { certificates } = useCertificates()
   const { getUserRegistrations } = useRegistrations()
+  const { events } = useEvents()
 
   if (user?.role !== 'student') {
     return (
@@ -31,49 +37,59 @@ export default function Passport() {
     r => isPast(r.eventDate) && !certificates.some(c => c.eventId === r.eventId)
   )
 
+  // An event can have an attendance and an award certificate; count it once.
+  const attended = certificates.filter((c, i) => certificates.findIndex(x => x.eventId === c.eventId) === i)
+
   const byCategory = Object.entries(
-    certificates.reduce((acc, c) => {
+    attended.reduce((acc, c) => {
       const cat = c.category || 'Other'
       acc[cat] = (acc[cat] ?? 0) + 1
       return acc
     }, {})
   ).sort((a, b) => b[1] - a[1])
-  const first = certificates[0]
-  const latest = certificates[certificates.length - 1]
+  const byCheckIn = [...certificates].sort(
+    (a, b) => (Date.parse(a.checkedInAt) || 0) - (Date.parse(b.checkedInAt) || 0)
+  )
+  const first = byCheckIn[0]
+  const latest = byCheckIn[byCheckIn.length - 1]
+
+  const coverFor = (c) => {
+    const ev = (events ?? []).find(e => e.id === c.eventId)
+    return getEventCover(ev ?? { category: c.category, slug: c.eventId, title: c.eventTitle })
+  }
+
+  const stats = [
+    { icon: TrendingUp, label: 'Events attended', value: attended.length },
+    { icon: CalendarDays, label: 'First event', value: first?.eventTitle ?? '—', sub: first?.eventDate },
+    { icon: CalendarDays, label: 'Latest event', value: latest?.eventTitle ?? '—', sub: latest?.eventDate },
+  ]
 
   return (
-    <div className="p-2xl max-w-4xl mx-auto flex flex-col gap-2xl animate-fade-up">
-      <div className="print-area flex flex-col gap-2xl">
-        <div className="flex flex-wrap items-start justify-between gap-lg">
+    <div className="pp-page p-2xl animate-fade-up">
+      <div className="print-area pp-stack">
+        <header className="pp-header">
           <div>
-            <h1 className="text-title text-text-primary">Activity Passport</h1>
-            <p className="text-label-sm text-text-secondary mt-xs">
-              Events you attended, from certificates issued by organisers.
-            </p>
-            <p className="text-label-sm text-text-tertiary mt-xs">{user.name} · {user.email}</p>
+            <h1 className="act-h1 text-text-primary">Activity <span className="act-accent">Passport</span></h1>
+            <p className="pp-subtitle">Events you attended, from certificates issued by organisers.</p>
+            <p className="pp-user">{user.name} · {user.email}</p>
           </div>
-          <Button
-            variant="neutral"
-            className="no-print"
-            iconStart={<Printer size={16} />}
+          <button
+            type="button"
+            className="pp-btn-outline no-print"
             disabled={certificates.length === 0}
             onClick={() => window.print()}
           >
+            <Printer size={16} aria-hidden="true" />
             Print transcript
-          </Button>
-        </div>
+          </button>
+        </header>
 
         {certificates.length === 0 ? (
-          <div
-            className="bg-surface-bg rounded-corner-lg p-2xl flex flex-col items-center gap-lg text-center"
-            style={{ border: '2px dashed var(--border-primary)' }}
-          >
-            <div className="rounded-corner-lg p-xl" style={{ background: 'var(--brand-tertiary)' }}>
-              <Award size={28} className="text-brand-primary" />
-            </div>
+          <div className="pp-empty">
+            <div className="pp-empty-circle" aria-hidden="true"><Award size={32} /></div>
             <div>
-              <p className="text-label text-text-primary font-semibold">No certificates yet</p>
-              <p className="text-label-sm text-text-secondary mt-xs" style={{ maxWidth: 460, lineHeight: 1.6 }}>
+              <p className="pp-empty-title">No certificates yet</p>
+              <p className="pp-empty-text">
                 Certificates come from organisers. After you're checked in at an event, ask the organiser for your
                 certificate link or QR, open it, and tap “Add to my Activity Passport”.
               </p>
@@ -81,100 +97,111 @@ export default function Passport() {
           </div>
         ) : (
           <>
-            <div className="passport-summary grid gap-lg">
-              {[
-                { icon: TrendingUp, label: 'Events attended', value: certificates.length },
-                { icon: CalendarDays, label: 'First event', value: first.eventTitle, sub: first.eventDate },
-                { icon: CalendarDays, label: 'Latest event', value: latest.eventTitle, sub: latest.eventDate },
-              ].map(({ icon: Icon, label, value, sub }) => (
-                <div key={label} className="print-keep bg-surface-bg rounded-corner-lg p-xl flex flex-col gap-md card-lift-static">
-                  <div className="flex items-center justify-between">
-                    <span className="text-label-sm text-text-secondary">{label}</span>
-                    <div className="rounded-corner-md p-sm" style={{ background: 'var(--brand-tertiary)' }}>
-                      <Icon size={15} className="text-brand-primary" />
-                    </div>
+            <div className="pp-stats">
+              {stats.map(({ icon: Icon, label, value, sub }) => (
+                <div key={label} className="print-keep pp-card pp-stat">
+                  <div className="pp-stat-head">
+                    <span className="pp-stat-label">{label}</span>
+                    <span className="pp-stat-tile"><Icon size={18} aria-hidden="true" /></span>
                   </div>
                   {typeof value === 'number' ? (
-                    <p className="text-text-primary font-bold" style={{ fontSize: '2rem', lineHeight: 1 }}>{value}</p>
+                    <p className="pp-stat-value">{value}</p>
                   ) : (
                     <div>
-                      <p className="text-label text-text-primary font-semibold">{value}</p>
-                      <p className="text-video-title text-text-tertiary mt-xs">{sub}</p>
+                      <p className="pp-stat-title">{value}</p>
+                      {sub && <p className="pp-stat-sub">{sub}</p>}
                     </div>
                   )}
                 </div>
               ))}
             </div>
 
-            <div className="print-keep bg-surface-bg rounded-corner-lg p-xl" style={{ border: '1px solid var(--border-primary)' }}>
-              <p className="text-label-sm text-text-secondary mb-md">By category</p>
-              <div className="flex flex-wrap gap-sm">
+            <div className="print-keep pp-card">
+              <p className="pp-stat-label pp-cat-label">By category</p>
+              <div className="pp-chips">
                 {byCategory.map(([cat, n]) => (
-                  <Badge key={cat} label={`${cat} · ${n}`} variant="brand" />
+                  <span key={cat} className="pp-chip-filled">{cat} · {n}</span>
                 ))}
               </div>
             </div>
 
-            <div>
-              <h2 className="text-label text-text-primary font-semibold mb-lg flex items-center gap-sm">
-                <Award size={16} className="text-text-secondary" />
+            <section aria-labelledby="pp-attended-title">
+              <h2 id="pp-attended-title" className="pp-section-title">
+                <Award size={20} aria-hidden="true" className="pp-accent-icon" />
                 Attended events
               </h2>
-              <div className="flex flex-col gap-md">
+              <ul className="pp-list">
                 {certificates.map(c => (
-                  <div
-                    key={c.cid}
-                    className="print-keep bg-surface-bg rounded-corner-lg p-lg flex items-center gap-lg"
-                    style={{ border: '1px solid var(--border-primary)' }}
-                  >
-                    <div className="flex-1 min-w-0">
-                      <p className="text-label-sm text-text-primary font-semibold">{c.eventTitle}</p>
-                      <p className="text-video-title text-text-tertiary">
+                  <li key={c.cid} className="print-keep pp-ticket">
+                    <img
+                      src={coverFor(c)}
+                      alt={`Cover for ${c.eventTitle}`}
+                      className="pp-ticket-img no-print"
+                      onError={hideBrokenImg}
+                    />
+                    <span className="pp-vdivider no-print" aria-hidden="true" />
+                    <div className="pp-ticket-body">
+                      <p className="pp-ticket-title">{c.eventTitle}</p>
+                      <p className="pp-ticket-meta">
+                        <CalendarDays size={14} aria-hidden="true" />
                         {c.eventDate}{c.category ? ` · ${c.category}` : ''}
                       </p>
-                      <p className="text-video-title text-text-secondary">Checked in {formatCheckInTime(c.checkedInAt)}</p>
-                      <p className="text-video-title text-text-tertiary font-mono">{c.cid}</p>
+                      <p className="pp-ticket-meta">
+                        <Clock size={14} aria-hidden="true" />
+                        Checked in {formatCheckInTime(c.checkedInAt)}
+                      </p>
+                      <p className="pp-ticket-meta pp-mono">
+                        <Hash size={14} aria-hidden="true" />
+                        {c.cid}
+                      </p>
+                      <div className="pp-chip-row">
+                        {c.type === 'award' && (
+                          <span className={`pp-award pp-award-${awardTier(c.awardTitle)}`}>
+                            <Trophy size={12} aria-hidden="true" /> {c.awardTitle}
+                          </span>
+                        )}
+                        {c.category && <span className="pp-chip">{c.category}</span>}
+                      </div>
                     </div>
+                    <Ticket className="pp-ticket-deco no-print" size={80} aria-hidden="true" />
+                    <span className="pp-vdivider no-print" aria-hidden="true" />
                     <Link
-                      className="no-print text-video-title text-brand-primary hover:underline flex-shrink-0"
+                      className="pp-btn-outline pp-verify no-print"
                       to={`/verify#c=${c.payload}`}
+                      aria-label={`Verify certificate for ${c.eventTitle}`}
                     >
-                      Verify
+                      Verify <ArrowRight size={14} aria-hidden="true" />
                     </Link>
-                  </div>
+                  </li>
                 ))}
-              </div>
-            </div>
+              </ul>
+            </section>
           </>
         )}
       </div>
 
       {awaiting.length > 0 && (
-        <div className="no-print">
-          <h2 className="text-label text-text-primary font-semibold flex items-center gap-sm">
-            <Hourglass size={16} className="text-text-secondary" />
+        <section className="no-print" aria-labelledby="pp-awaiting-title">
+          <h2 id="pp-awaiting-title" className="pp-section-title pp-section-title-tight">
+            <Hourglass size={18} aria-hidden="true" className="pp-muted-icon" />
             Awaiting certificate
           </h2>
-          <p className="text-label-sm text-text-secondary mt-xs mb-lg">
+          <p className="pp-subtitle pp-awaiting-sub">
             Past registrations without a certificate. These aren't verified attendance.
           </p>
-          <div className="flex flex-col gap-md">
+          <ul className="pp-list">
             {awaiting.map(r => (
-              <div
-                key={r.id}
-                className="bg-surface-bg rounded-corner-lg p-lg flex items-center gap-lg"
-                style={{ border: '1px dashed var(--border-primary)' }}
-              >
-                <div className="flex-1 min-w-0">
-                  <p className="text-label-sm text-text-primary font-semibold">{r.eventTitle}</p>
-                  <p className="text-video-title text-text-tertiary">{r.eventDate}</p>
-                  <p className="text-video-title text-text-secondary mt-xs">Ask the organiser for your certificate link</p>
+              <li key={r.id} className="pp-card pp-awaiting">
+                <div className="pp-ticket-body">
+                  <p className="pp-ticket-title">{r.eventTitle}</p>
+                  <p className="pp-ticket-meta">{r.eventDate}</p>
+                  <p className="pp-ticket-meta">Ask the organiser for your certificate link</p>
                 </div>
                 <Badge label="Not verified" variant="default" />
-              </div>
+              </li>
             ))}
-          </div>
-        </div>
+          </ul>
+        </section>
       )}
     </div>
   )
