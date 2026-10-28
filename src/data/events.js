@@ -1,10 +1,26 @@
+import { formatEventDate } from '../utils/eventDate.js'
+
+// Seed dates are computed when the app loads so the demo always has a mix of
+// upcoming and past events:
+//   upcoming: Build Night (id 2) +7, Design Jam (id 3) +9, Sunrise Yoga (id 5) +4 (still full)
+//   past:     After Hours DJ Night (id 1) -6, Campus Culture Festival (id 4) -3, Open Mic Night (id 6) -10
+// Build Night stays upcoming so the cross-device register → check-in →
+// certificate test (docs/qr-check-in.md, docs/certificates.md) always works.
+// Ids, slugs and titles never change, so stored records keep resolving.
+const daysFromToday = (n) => {
+  const d = new Date()
+  d.setHours(0, 0, 0, 0)
+  d.setDate(d.getDate() + n)
+  return formatEventDate(d)
+}
+
 export const EVENTS = [
   {
     id: '1',
     slug: 'after-hours-dj-night',
     title: 'After Hours DJ Night',
     category: 'Music',
-    date: 'Fri, 20 Sep 2026',
+    date: daysFromToday(-6),
     time: '9:00 PM – 1:00 AM',
     location: 'The Rooftop, Block C',
     capacity: 120,
@@ -27,7 +43,7 @@ export const EVENTS = [
     slug: 'build-night-hackathon',
     title: 'Build Night — Hackathon',
     category: 'Tech',
-    date: 'Sat, 21 Sep 2026',
+    date: daysFromToday(7),
     time: '10:00 AM – 10:00 PM',
     location: 'Innovation Lab, Floor 3',
     capacity: 60,
@@ -50,7 +66,7 @@ export const EVENTS = [
     slug: 'design-jam',
     title: 'Design Jam: Visual Futures',
     category: 'Arts',
-    date: 'Sun, 22 Sep 2026',
+    date: daysFromToday(9),
     time: '2:00 PM – 5:00 PM',
     location: 'Arts Studio, Building A',
     capacity: 40,
@@ -73,7 +89,7 @@ export const EVENTS = [
     slug: 'campus-culture-festival',
     title: 'Campus Culture Festival',
     category: 'Social',
-    date: 'Mon, 23 Sep 2026',
+    date: daysFromToday(-3),
     time: '12:00 PM – 6:00 PM',
     location: 'Central Quad',
     capacity: 500,
@@ -96,7 +112,7 @@ export const EVENTS = [
     slug: 'morning-yoga-session',
     title: 'Sunrise Yoga Session',
     category: 'Sports',
-    date: 'Tue, 24 Sep 2026',
+    date: daysFromToday(4),
     time: '6:30 AM – 8:00 AM',
     location: 'Sports Lawn, Block D',
     capacity: 30,
@@ -118,7 +134,7 @@ export const EVENTS = [
     slug: 'open-mic-night',
     title: 'Open Mic Night',
     category: 'Music',
-    date: 'Wed, 25 Sep 2026',
+    date: daysFromToday(-10),
     time: '7:00 PM – 10:00 PM',
     location: 'Café Commons, Level 1',
     capacity: 80,

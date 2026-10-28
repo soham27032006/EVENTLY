@@ -105,6 +105,8 @@ Two devices (or two isolated browser profiles), using a seed event such as "Buil
 3. Student device: scan the certificate QR (or open the link) → Verify page shows "Integrity check passed" → **Add to my Activity Passport** → it appears in **Passport**.
 4. Organiser device: open the same link → "Confirmed by issuer's check-in record".
 
+Seed event dates are set relative to the day the app loads (`src/data/events.js`). Upcoming: Build Night +7 days, Design Jam +9, Sunrise Yoga +4. Past: After Hours DJ Night −6, Campus Culture Festival −3, Open Mic Night −10. Build Night is therefore always upcoming for this test.
+
 For phones on the LAN, use `npm run dev:https` as described in the HTTPS section of `docs/qr-check-in.md`.
 
 ## Limitations
