@@ -1,12 +1,12 @@
 import { useState, useRef, useEffect } from 'react'
 import { useNavigate, useLocation } from 'react-router-dom'
 import { SidebarNavigation, SidebarButton, Avatar, Tooltip } from '@figma/astraui'
-import { Home, CalendarDays, BookOpen, Folder, Settings, Plus, LayoutDashboard, LogOut, Award, User } from 'lucide-react'
+import { Home, CalendarDays, BookOpen, Folder, Settings, Plus, LayoutDashboard, LogOut, LogIn, Award, User } from 'lucide-react'
 import { useAuth } from '../context/AuthContext'
 
 export default function Layout({ children }) {
   const navigate = useNavigate()
-  const { pathname } = useLocation()
+  const { pathname, search, hash } = useLocation()
   const { user, logout } = useAuth()
   const [settled] = useState(true)
   const [showProfile, setShowProfile] = useState(false)
@@ -85,7 +85,18 @@ export default function Layout({ children }) {
   return (
     <div className="flex h-screen overflow-hidden">
       <SidebarNavigation
-        footer={
+        footer={!user ? (
+          // Signed-out visitors (public event pages) get a sign-in button that returns here.
+          <div className="relative flex flex-col items-center gap-sm">
+            <Tooltip content="Sign in" position="right">
+              <SidebarButton
+                icon={<LogIn size={22} strokeWidth={1.5} aria-hidden="true" focusable="false" />}
+                aria-label="Sign in"
+                onClick={() => navigate('/login', { state: { from: pathname + search + hash } })}
+              />
+            </Tooltip>
+          </div>
+        ) : (
           <div className="relative flex flex-col items-center gap-sm" ref={profileRef}>
             {showProfile && (
               <div
@@ -149,7 +160,7 @@ export default function Layout({ children }) {
               <Avatar type="initial" initials={initials} size="medium" shape="circle" />
             </button>
           </div>
-        }
+        )}
       >
         {navItems.map(({ key, icon: Icon, label }) => (
           <Tooltip key={key} content={label} position="right">
