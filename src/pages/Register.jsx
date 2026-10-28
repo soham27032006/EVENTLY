@@ -5,6 +5,7 @@ import { InputField } from '../components/fields'
 import { ArrowLeft, ArrowRight, CalendarDays, MapPin, CheckCircle2, ChevronDown } from 'lucide-react'
 import { statusConfig } from '../data/events'
 import { getEventCover } from '../utils/eventCover'
+import { hasEventPassed } from '../utils/eventDate'
 import { useEvents } from '../context/EventsContext'
 import { useAuth } from '../context/AuthContext'
 import { useRegistrations } from '../context/RegistrationsContext'
@@ -72,6 +73,17 @@ export default function Register() {
     )
   }
 
+  // Past events can't be registered; no form, so nothing can be stored.
+  if (hasEventPassed(event)) {
+    return (
+      <div className="p-2xl flex flex-col items-center justify-center gap-xl h-full">
+        <p className="text-heading text-text-secondary">This event has ended</p>
+        <p className="text-label-sm text-text-secondary">Registration closed after {event.date}.</p>
+        <Button variant="primary" onClick={() => navigate(`/events/${slug}`)}>Back to event</Button>
+      </div>
+    )
+  }
+
   const sc = statusConfig[event.status]
 
   const validate = () => {
@@ -92,6 +104,11 @@ export default function Register() {
     )
     if (alreadyRegistered) {
       setErrors(p => ({ ...p, agreed: "You've already registered for this event." }))
+      return
+    }
+    // Covers a form left open until after the event day ended.
+    if (hasEventPassed(event)) {
+      setErrors(p => ({ ...p, agreed: 'This event has ended. Registration is closed.' }))
       return
     }
     // The detail page disables Register for full events; this URL must not bypass that.

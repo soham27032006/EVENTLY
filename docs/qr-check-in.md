@@ -67,7 +67,7 @@ Phone browsers only allow the camera on HTTPS (or `localhost`), so plain `http:/
 1. Connect the PC and both phones to the same Wi-Fi.
 2. Run `npm run dev:https`. If port 8443 is busy, run `$env:PORT='8444'; npm run dev:https` in PowerShell.
 3. Find the PC's LAN IP with `ipconfig` (e.g. `10.30.77.245`) and open `https://<ip>:<port>` on each phone, using the port you started on (8443 by default). Accept the certificate warning.
-4. On phone A, sign in as a student, register for a seed event (e.g. "Build Night — Hackathon") and open the ticket.
+4. On phone A, sign in as a student, register for an upcoming seed event (e.g. "Build Night — Hackathon"; past events can't be registered) and open the ticket.
 5. On phone B, sign in as an organiser, open **My Events → Scan Ticket** (or **Manage → Scan tickets**), allow the camera, and scan phone A's screen.
 6. If the phones can't reach the PC, allow Node.js through Windows Firewall on private networks.
 

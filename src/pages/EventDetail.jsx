@@ -3,6 +3,7 @@ import { Button, Badge, Avatar } from '@figma/astraui'
 import { CalendarDays, MapPin, Users, ArrowLeft, Camera, ArrowRight, Tag } from 'lucide-react'
 import { statusConfig } from '../data/events'
 import { getEventCover } from '../utils/eventCover'
+import { hasEventPassed } from '../utils/eventDate'
 import { useEvents } from '../context/EventsContext'
 import PhotoModal from '../components/PhotoModal'
 import { PriorityBadge } from '../components/PlanGate'
@@ -44,6 +45,7 @@ export default function EventDetail() {
   const sc = statusConfig[event.status]
   const pct = Math.round((event.registered / event.capacity) * 100)
   const spotsLeft = event.capacity - event.registered
+  const ended = hasEventPassed(event)
 
   return (
     <>
@@ -184,7 +186,9 @@ export default function EventDetail() {
                 </div>
               </div>
 
-              {event.status === 'full' ? (
+              {ended ? (
+                <Button variant="neutral" disabled>Event has ended</Button>
+              ) : event.status === 'full' ? (
                 <Button variant="neutral" disabled>Event is Full</Button>
               ) : (
                 <Button
@@ -196,7 +200,9 @@ export default function EventDetail() {
                 </Button>
               )}
               <p className="text-video-title text-text-tertiary text-center">
-                You'll receive a QR ticket instantly on registration
+                {ended
+                  ? 'This event has ended, so registration is closed.'
+                  : "You'll receive a QR ticket instantly on registration"}
               </p>
             </div>
           </div>

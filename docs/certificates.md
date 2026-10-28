@@ -107,6 +107,8 @@ Two devices (or two isolated browser profiles), using a seed event such as "Buil
 
 Seed event dates are set relative to the day the app loads (`src/data/events.js`). Upcoming: Build Night +7 days, Design Jam +9, Sunrise Yoga +4. Past: After Hours DJ Night −6, Campus Culture Festival −3, Open Mic Night −10. Build Night is therefore always upcoming for this test.
 
+Past events can't be registered. Check-in and issuing don't depend on the date, so an existing registration for a past event can still be checked in and certified, and the Passport lists it. Awaiting certificate shows past registrations that have no certificate.
+
 For phones on the LAN, use `npm run dev:https` as described in the HTTPS section of `docs/qr-check-in.md`.
 
 ## Limitations
