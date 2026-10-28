@@ -259,6 +259,20 @@ export default function OrgCreateEvent() {
     )
   }
 
+  // updateEvent only changes the organiser's own events, so a form for a seed
+  // event or someone else's event would "save" without changing anything.
+  // Same ownership rule as getEventsByOrganiser.
+  const isOwner = Boolean(existing?.createdByEmail) && existing.createdByEmail === user?.email
+  if (isEdit && !isOwner) {
+    return (
+      <div className="p-2xl flex flex-col items-center gap-lg text-center">
+        <p className="text-label text-text-primary">You can't edit this event.</p>
+        <p className="text-label-sm text-text-secondary">Only the organiser who created it can change its details.</p>
+        <Button variant="neutral" onClick={() => navigate(`/org/events/${existing.id}/manage`)}>Back to event</Button>
+      </div>
+    )
+  }
+
   return (
     <div className="p-2xl max-w-3xl mx-auto flex flex-col gap-xl animate-fade-up">
       <div className="flex items-center gap-lg">

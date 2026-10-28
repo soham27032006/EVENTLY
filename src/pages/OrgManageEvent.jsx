@@ -64,6 +64,9 @@ export default function OrgManageEvent() {
     )
   }
 
+  // updateEvent/deleteEvent only touch the organiser's own events, so Edit and
+  // Delete are offered only for those (same rule as getEventsByOrganiser).
+  const isOwner = Boolean(event.createdByEmail) && event.createdByEmail === user?.email
   const config = statusConfig[event.status]
   const fillPct = Math.round((event.registered / event.capacity) * 100)
   const attendees = generateAttendees(event.id, event.registered)
@@ -425,23 +428,35 @@ export default function OrgManageEvent() {
         </div>
       </div>
 
-      <div
-        className="rounded-corner-lg p-xl flex flex-col gap-md"
-        style={{ border: '1px solid var(--danger)', background: 'rgba(220,38,38,0.04)' }}
-      >
-        <div className="flex items-center gap-sm">
-          <AlertTriangle size={16} style={{ color: 'var(--danger)' }} />
-          <h3 className="text-label font-semibold" style={{ color: 'var(--danger)' }}>Danger zone</h3>
+      {isOwner ? (
+        <div
+          className="rounded-corner-lg p-xl flex flex-col gap-md"
+          style={{ border: '1px solid var(--danger)', background: 'rgba(220,38,38,0.04)' }}
+        >
+          <div className="flex items-center gap-sm">
+            <AlertTriangle size={16} style={{ color: 'var(--danger)' }} />
+            <h3 className="text-label font-semibold" style={{ color: 'var(--danger)' }}>Danger zone</h3>
+          </div>
+          <p className="text-label-sm text-text-secondary">
+            Permanently delete this event and all its registration data. This cannot be undone.
+          </p>
+          <div>
+            <Button variant="primary" onClick={() => setConfirmDelete(true)}>
+              Delete this event
+            </Button>
+          </div>
         </div>
-        <p className="text-label-sm text-text-secondary">
-          Permanently delete this event and all its registration data. This cannot be undone.
-        </p>
-        <div>
-          <Button variant="primary" onClick={() => setConfirmDelete(true)}>
-            Delete this event
-          </Button>
+      ) : (
+        <div
+          role="note"
+          className="bg-surface-bg rounded-corner-lg p-xl flex flex-col gap-md"
+          style={{ border: '1px solid var(--border-primary)' }}
+        >
+          <p className="text-label-sm text-text-secondary">
+            Only the organiser who created this event can edit or delete it.
+          </p>
         </div>
-      </div>
+      )}
     </div>
   )
 
@@ -466,9 +481,11 @@ export default function OrgManageEvent() {
           <Button variant="neutral" iconStart={<ScanLine size={16} />} onClick={() => navigate(scanPath)}>
             Scan tickets
           </Button>
-          <Button variant="neutral" onClick={() => navigate(`/org/events/${event.id}/edit`)}>
-            Edit details
-          </Button>
+          {isOwner && (
+            <Button variant="neutral" onClick={() => navigate(`/org/events/${event.id}/edit`)}>
+              Edit details
+            </Button>
+          )}
         </div>
       </div>
 
