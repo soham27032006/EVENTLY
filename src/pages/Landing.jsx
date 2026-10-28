@@ -39,14 +39,14 @@ export default function Landing() {
   return (
     <>
       <section className="relative overflow-hidden" style={{ minHeight: 560 }}>
-        {/* Hero photo. Drop your own file at public/hero-campus.png to override —
+        {/* Hero photo. Drop your own file at public/hero-campus.webp to override —
             the Unsplash URL below is only the fallback layer if that 404s.
             `background-size: cover` + centre keeps it from stretching; give it a
             file at least 1920px wide so it never has to upscale and go soft. */}
         <div
           className="absolute inset-0"
           style={{
-            backgroundImage: "url('/hero-campus.png')",
+            backgroundImage: "url('/hero-campus.webp')",
             backgroundSize: 'cover',
             backgroundPosition: 'center 45%',
             backgroundRepeat: 'no-repeat',

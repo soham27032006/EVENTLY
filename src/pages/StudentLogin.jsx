@@ -47,7 +47,9 @@ export default function StudentLogin() {
         style={{ flex: 'none', width: '52%', height: '100%' }}
       >
         <img
-          src="/login-side.png"
+          src="/login-side.webp"
+          width={1024}
+          height={1536}
           alt="Students on campus at dusk"
           className="w-full h-full object-cover"
           style={{ objectPosition: 'center 80%' }}

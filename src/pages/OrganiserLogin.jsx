@@ -54,7 +54,9 @@ export default function OrganiserLogin() {
         style={{ flex: 'none', width: '52%', height: '100vh', position: 'sticky', top: 0 }}
       >
         <img
-          src="/organiser-side.png"
+          src="/organiser-side.webp"
+          width={1024}
+          height={1536}
           alt="Campus building at night"
           className="w-full h-full object-cover"
           style={{ objectPosition: 'center 80%' }}
