@@ -1,0 +1,15 @@
+# Render Blueprint: deploys Evently as a free static site.
+# Render dashboard -> New -> Blueprint -> pick this repo/branch.
+services:
+  - type: web
+    name: evently
+    runtime: static
+    branch: feat/evently-ui
+    # Images in public/ are stored with Git LFS; pull them if the clone only has pointers.
+    buildCommand: (git lfs pull || true) && npm install -g pnpm && pnpm install --frozen-lockfile && pnpm run build
+    staticPublishPath: ./dist
+    # Single-page app: send every route (e.g. /events/open-mic-night) to index.html.
+    routes:
+      - type: rewrite
+        source: /*
+        destination: /index.html
