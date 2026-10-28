@@ -2,6 +2,7 @@ import { useState, useId } from 'react'
 import { useNavigate, useParams } from 'react-router-dom'
 import { Button, Badge } from '@figma/astraui'
 import { InputField, TextareaField } from '../components/fields'
+import AnalogTimePicker, { parseTime } from '../components/AnalogTimePicker'
 import { ArrowLeft, ChevronDown, CalendarDays, Save, ImagePlus, X } from 'lucide-react'
 import { useAuth } from '../context/AuthContext'
 import { useEvents } from '../context/EventsContext'
@@ -119,7 +120,10 @@ export default function OrgCreateEvent() {
   const [category, setCategory] = useState(existing?.category ?? 'Social')
   const [dateISO, setDateISO]   = useState(existing?.date ? toISODate(existing.date) : '')
   const date = toDisplayDate(dateISO)
-  const [time, setTime]         = useState(existing?.time ?? '')
+  // Stored as "6:00 PM – 9:00 PM"; each half is picked on an analog clock.
+  const [startTime, setStartTime] = useState(() => (existing?.time ?? '').split(/\s*[–-]\s*/)[0] ?? '')
+  const [endTime, setEndTime]     = useState(() => (existing?.time ?? '').split(/\s*[–-]\s*/)[1] ?? '')
+  const time = parseTime(startTime) && parseTime(endTime) ? `${startTime} – ${endTime}` : ''
   const [location, setLocation] = useState(existing?.location ?? '')
   const [capacity, setCapacity] = useState(String(existing?.capacity ?? 50))
   const [price, setPrice]       = useState(existing?.price ?? 'Free')
@@ -162,7 +166,7 @@ export default function OrgCreateEvent() {
     const errs = {}
     if (!title.trim()) errs.title = 'Event title is required.'
     if (!date.trim()) errs.date = 'Date is required.'
-    if (!time.trim()) errs.time = 'Time is required.'
+    if (!time) errs.time = 'Pick a start and end time.'
     if (!location.trim()) errs.location = 'Location is required.'
     if (!capacity || isNaN(Number(capacity)) || Number(capacity) < 1) errs.capacity = 'Enter a valid capacity (min 1).'
     else if (Number(capacity) > capLimit && Number(capacity) > (existing?.capacity ?? 0)) {
@@ -239,7 +243,7 @@ export default function OrgCreateEvent() {
           createdByEmail: user?.email ?? '',
         })
         setSaved(true)
-        setTitle(''); setCategory('Social'); setDateISO(''); setTime('')
+        setTitle(''); setCategory('Social'); setDateISO(''); setStartTime(''); setEndTime('')
         setLocation(''); setCapacity('50'); setPrice('Free')
         setDescription(''); setTags(''); setCoverImage('')
         setTimeout(() => navigate(`/org/events/${tmpId}/manage`), 600)
@@ -395,12 +399,20 @@ export default function OrgCreateEvent() {
               {errors.date && <p className="text-video-title text-danger mt-xs">{errors.date}</p>}
             </div>
             <div>
-              <InputField
-                label="Time"
-                placeholder="e.g. 6:00 PM – 9:00 PM"
-                value={time}
-                onChange={v => { setTime(v); setErrors(p => ({ ...p, time: '' })) }}
-              />
+              <div className="grid gap-md" style={{ gridTemplateColumns: '1fr 1fr' }}>
+                <AnalogTimePicker
+                  label="Starts"
+                  value={startTime}
+                  placeholder="6:00 PM"
+                  onChange={v => { setStartTime(v); setErrors(p => ({ ...p, time: '' })) }}
+                />
+                <AnalogTimePicker
+                  label="Ends"
+                  value={endTime}
+                  placeholder="9:00 PM"
+                  onChange={v => { setEndTime(v); setErrors(p => ({ ...p, time: '' })) }}
+                />
+              </div>
               {errors.time && <p className="text-video-title text-danger mt-xs">{errors.time}</p>}
             </div>
           </div>
