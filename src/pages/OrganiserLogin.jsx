@@ -42,7 +42,7 @@ export default function OrganiserLogin() {
     })
     // Return target comes from router state (set by /pricing), not a query param,
     // so a crafted link can't redirect off-site. Same-origin paths only.
-    navigate(typeof from === 'string' && from.startsWith('/') && !from.startsWith('//') ? from : '/')
+    navigate(typeof from === 'string' && from.startsWith('/') && !from.startsWith('//') ? from : '/org/events')
   }
 
   return (

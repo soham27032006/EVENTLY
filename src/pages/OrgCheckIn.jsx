@@ -130,7 +130,7 @@ export default function OrgCheckIn() {
     return (
       <div className="p-2xl flex flex-col items-center gap-lg text-center">
         <p className="text-label text-text-primary">Event not found.</p>
-        <Button variant="neutral" onClick={() => navigate('/')}>Back to dashboard</Button>
+        <Button variant="neutral" onClick={() => navigate('/org/events')}>Back to dashboard</Button>
       </div>
     )
   }

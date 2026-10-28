@@ -59,7 +59,7 @@ export default function OrgManageEvent() {
     return (
       <div className="p-2xl flex flex-col items-center gap-lg text-center">
         <p className="text-label text-text-primary">Event not found.</p>
-        <Button variant="neutral" onClick={() => navigate('/')}>Back to dashboard</Button>
+        <Button variant="neutral" onClick={() => navigate('/org/events')}>Back to dashboard</Button>
       </div>
     )
   }
@@ -156,7 +156,7 @@ export default function OrgManageEvent() {
 
   const handleDelete = () => {
     deleteEvent(event.id)
-    navigate('/')
+    navigate('/org/events')
   }
 
   const overviewContent = (
@@ -465,7 +465,7 @@ export default function OrgManageEvent() {
       <div className="flex items-center gap-lg">
         <button
           className="flex items-center gap-sm text-text-secondary hover:text-text-primary transition-colors"
-          onClick={() => navigate('/')}
+          onClick={() => navigate('/org/events')}
         >
           <ArrowLeft size={16} />
           <span className="text-label-sm">Dashboard</span>
