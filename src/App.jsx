@@ -1,3 +1,4 @@
+import { lazy, Suspense } from 'react'
 import { BrowserRouter, Routes, Route } from 'react-router-dom'
 import { ThemeProvider } from '@figma/astraui'
 import { AuthProvider } from './context/AuthContext'
@@ -10,24 +11,26 @@ import ProtectedRoute from './components/ProtectedRoute'
 import OrgRoute from './components/OrgRoute'
 import Layout from './components/Layout'
 import RoleHome from './components/RoleHome'
-import Landing from './pages/Landing'
-import Events from './pages/Events'
-import EventDetail from './pages/EventDetail'
-import Register from './pages/Register'
-import Login from './pages/Login'
-import StudentLogin from './pages/StudentLogin'
-import OrganiserLogin from './pages/OrganiserLogin'
-import Registrations from './pages/Registrations'
-import Activity from './pages/Activity'
-import OrgDashboard from './pages/OrgDashboard'
-import OrgCreateEvent from './pages/OrgCreateEvent'
-import OrgManageEvent from './pages/OrgManageEvent'
-import OrgCheckIn from './pages/OrgCheckIn'
-import Settings from './pages/Settings'
-import Verify from './pages/Verify'
-import Passport from './pages/Passport'
-import Pricing from './pages/Pricing'
-import NotFound from './pages/NotFound'
+import RouteFallback from './components/RouteFallback'
+
+// Pages are split into their own chunks and loaded on first visit.
+const Events = lazy(() => import('./pages/Events'))
+const EventDetail = lazy(() => import('./pages/EventDetail'))
+const Register = lazy(() => import('./pages/Register'))
+const Login = lazy(() => import('./pages/Login'))
+const StudentLogin = lazy(() => import('./pages/StudentLogin'))
+const OrganiserLogin = lazy(() => import('./pages/OrganiserLogin'))
+const Registrations = lazy(() => import('./pages/Registrations'))
+const Activity = lazy(() => import('./pages/Activity'))
+const OrgDashboard = lazy(() => import('./pages/OrgDashboard'))
+const OrgCreateEvent = lazy(() => import('./pages/OrgCreateEvent'))
+const OrgManageEvent = lazy(() => import('./pages/OrgManageEvent'))
+const OrgCheckIn = lazy(() => import('./pages/OrgCheckIn'))
+const Settings = lazy(() => import('./pages/Settings'))
+const Verify = lazy(() => import('./pages/Verify'))
+const Passport = lazy(() => import('./pages/Passport'))
+const Pricing = lazy(() => import('./pages/Pricing'))
+const NotFound = lazy(() => import('./pages/NotFound'))
 
 export default function App() {
   return (
@@ -39,6 +42,7 @@ export default function App() {
             <CertificatesProvider>
             <SubscriptionProvider>
             <BrowserRouter>
+              <Suspense fallback={<RouteFallback />}>
               <Routes>
                 <Route path="/login" element={<Login />} />
                 <Route path="/login/student" element={<StudentLogin />} />
@@ -50,6 +54,8 @@ export default function App() {
                   element={
                     <ProtectedRoute>
                       <Layout>
+                        {/* Inner boundary keeps the sidebar on screen while a page chunk loads. */}
+                        <Suspense fallback={<RouteFallback />}>
                         <Routes>
                           <Route path="/" element={<RoleHome />} />
                           <Route path="/events" element={<Events />} />
@@ -67,11 +73,13 @@ export default function App() {
                           <Route path="/org/events" element={<OrgRoute><OrgDashboard /></OrgRoute>} />
                           <Route path="*" element={<NotFound />} />
                         </Routes>
+                        </Suspense>
                       </Layout>
                     </ProtectedRoute>
                   }
                 />
               </Routes>
+              </Suspense>
             </BrowserRouter>
             </SubscriptionProvider>
             </CertificatesProvider>

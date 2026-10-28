@@ -1,6 +1,9 @@
+import { lazy } from 'react'
 import { Navigate } from 'react-router-dom'
 import { useAuth } from '../context/AuthContext'
-import Landing from '../pages/Landing'
+
+// Loaded on demand; the Suspense boundary inside Layout covers it.
+const Landing = lazy(() => import('../pages/Landing'))
 
 // Organisers' home is their dashboard. Redirecting (instead of rendering it at
 // '/') keeps one dashboard URL, so "Back to dashboard" and post-delete
