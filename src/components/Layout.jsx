@@ -1,4 +1,4 @@
-import { useState, useRef, useEffect } from 'react'
+import { useState, useRef, useEffect, startTransition } from 'react'
 import { useNavigate, useLocation } from 'react-router-dom'
 import { SidebarNavigation, SidebarButton, Avatar, Tooltip } from '@figma/astraui'
 import { Home, CalendarDays, BookOpen, Folder, Settings, Plus, LayoutDashboard, LogOut, LogIn, Award, User } from 'lucide-react'
@@ -73,8 +73,14 @@ export default function Layout({ children }) {
 
   const handleSignOut = () => {
     setShowProfile(false)
-    logout()
-    navigate('/login')
+    // BrowserRouter applies location changes in a transition. Signing out in
+    // the same transition stops ProtectedRoute from rendering the current page
+    // signed out and redirecting to that page's role login instead of /login.
+    // `from` is the return target that redirect used to leave on /login.
+    startTransition(() => {
+      logout()
+      navigate('/login', { state: { from: pathname + search + hash } })
+    })
   }
 
   const handleViewProfile = () => {
