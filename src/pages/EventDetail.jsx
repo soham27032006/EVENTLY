@@ -46,7 +46,7 @@ export default function EventDetail() {
   const ended = hasEventPassed(event)
   // Registration closes at the start time, before the event day has ended.
   const closed = ended || isRegistrationClosed(event)
-  const sc = closed ? closedStatus : statusConfig[event.status]
+  const sc = closed && event.status !== 'cancelled' ? closedStatus : statusConfig[event.status]
   const pct = Math.round((event.registered / event.capacity) * 100)
   const spotsLeft = event.capacity - event.registered
 

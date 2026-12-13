@@ -85,7 +85,7 @@ export default function Register() {
     return (
       <div className="p-2xl flex flex-col items-center justify-center gap-xl h-full">
         <p className="text-heading text-text-secondary">{hasEventPassed(event) ? 'This event has ended' : 'This event has started'}</p>
-        <p className="text-label-sm text-text-secondary">Registration closed when the event started ({event.date}{event.time ? `, ${event.time}` : ''}).</p>
+        <p className="text-label-sm text-text-secondary">Registration for this event is closed ({event.date}{event.time ? `, ${event.time}` : ''}).</p>
         <Button variant="primary" onClick={() => navigate(`/events/${slug}`)}>Back to event</Button>
       </div>
     )
@@ -116,7 +116,7 @@ export default function Register() {
     }
     // Covers a form left open until after the event started.
     if (isRegistrationClosed(event)) {
-      setErrors(p => ({ ...p, agreed: 'This event has started. Registration is closed.' }))
+      setErrors(p => ({ ...p, agreed: 'Registration for this event is closed.' }))
       return
     }
     // The detail page disables Register for full events; this URL must not bypass that.
@@ -147,7 +147,7 @@ export default function Register() {
     })
 
     if (!newReg) {
-      setErrors(p => ({ ...p, agreed: 'This event has started. Registration is closed.' }))
+      setErrors(p => ({ ...p, agreed: 'Registration for this event is closed.' }))
       return
     }
     incrementRegistered(event.id)

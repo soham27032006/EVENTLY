@@ -195,7 +195,7 @@ export default function Events() {
         <div className={view === 'list' ? 'be-list' : 'be-grid'}>
           {filtered.map((event, i) => {
             const isClosed = isRegistrationClosed(event)
-            const sc = isClosed ? closedStatus : statusConfig[event.status] ?? statusConfig.open
+            const sc = isClosed && event.status !== 'cancelled' ? closedStatus : statusConfig[event.status] ?? statusConfig.open
             const pct = event.capacity > 0 ? Math.round((event.registered / event.capacity) * 100) : 0
             const hasPhotos = Array.isArray(event.photos) && event.photos.length > 0
             const isFull = event.status === 'full'

@@ -175,7 +175,8 @@ export default function Landing() {
           </div>
 
           {(() => {
-            const sc = statusConfig[featured.status] ?? statusConfig.open
+            const featuredClosed = isRegistrationClosed(featured)
+            const sc = featuredClosed && featured.status !== 'cancelled' ? closedStatus : statusConfig[featured.status] ?? statusConfig.open
             const pct = percent(featured)
             const CatIcon = CATEGORY_ICONS[featured.category] ?? Tag
             const badge = dateBadge(featured.date)
@@ -236,8 +237,10 @@ export default function Landing() {
                       type="button"
                       className="be-btn-primary"
                       onClick={() => navigate(`/events/${featured.slug}`)}
+                      disabled={featuredClosed}
                     >
-                      Register <ArrowRight size={14} aria-hidden="true" />
+                      {featuredClosed ? 'Registration Closed' : 'Register'}
+                      {!featuredClosed && <ArrowRight size={14} aria-hidden="true" />}
                     </button>
                     <button
                       type="button"
@@ -305,7 +308,7 @@ export default function Landing() {
           <div className="hm-grid">
             {visible.map((event, i) => {
               const isClosed = isRegistrationClosed(event)
-              const sc = isClosed ? closedStatus : statusConfig[event.status] ?? statusConfig.open
+              const sc = isClosed && event.status !== 'cancelled' ? closedStatus : statusConfig[event.status] ?? statusConfig.open
               const pct = percent(event)
               const hasPhotos = Array.isArray(event.photos) && event.photos.length > 0
               const isFull = event.status === 'full'
