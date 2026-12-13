@@ -3,7 +3,7 @@ import { Button, Badge, Avatar } from '@figma/astraui'
 import { CalendarDays, MapPin, Users, ArrowLeft, Camera, ArrowRight, Tag, Clock, Ticket, Lock, QrCode } from 'lucide-react'
 import { statusConfig } from '../data/events'
 import { getEventCover } from '../utils/eventCover'
-import { hasEventPassed } from '../utils/eventDate'
+import { hasEventPassed, isRegistrationClosed, closedStatus } from '../utils/eventDate'
 import { useEvents } from '../context/EventsContext'
 import PhotoModal from '../components/PhotoModal'
 import { PriorityBadge } from '../components/PlanGate'
@@ -43,10 +43,12 @@ export default function EventDetail() {
     )
   }
 
-  const sc = statusConfig[event.status]
+  const ended = hasEventPassed(event)
+  // Registration closes at the start time, before the event day has ended.
+  const closed = ended || isRegistrationClosed(event)
+  const sc = closed ? closedStatus : statusConfig[event.status]
   const pct = Math.round((event.registered / event.capacity) * 100)
   const spotsLeft = event.capacity - event.registered
-  const ended = hasEventPassed(event)
 
   return (
     <>
@@ -179,6 +181,8 @@ export default function EventDetail() {
 
               {ended ? (
                 <button className="ed-cta is-closed" disabled><Lock size={16} />Event has ended</button>
+              ) : closed ? (
+                <button className="ed-cta is-closed" disabled><Lock size={16} />Registration Closed</button>
               ) : event.status === 'full' ? (
                 <button className="ed-cta is-closed" disabled><Lock size={16} />Event is Full</button>
               ) : (
@@ -187,11 +191,13 @@ export default function EventDetail() {
                   <ArrowRight size={16} />
                 </button>
               )}
-              <p className={`ed-reg-note${ended ? ' is-closed' : ''}`}>
-                {!ended && <QrCode size={14} />}
+              <p className={`ed-reg-note${closed ? ' is-closed' : ''}`}>
+                {!closed && <QrCode size={14} />}
                 {ended
                   ? 'This event has ended, so registration is closed.'
-                  : "You'll receive a QR ticket instantly on registration"}
+                  : closed
+                    ? 'This event has started, so registration is closed.'
+                    : "You'll receive a QR ticket instantly on registration"}
               </p>
             </div>
           </aside>

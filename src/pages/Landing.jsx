@@ -7,6 +7,7 @@ import {
 } from 'lucide-react'
 import { CATEGORIES, statusConfig } from '../data/events'
 import { getEventCover } from '../utils/eventCover'
+import { isRegistrationClosed, closedStatus } from '../utils/eventDate'
 import { inlineText } from '../utils/richText'
 import { useAuth } from '../context/AuthContext'
 import { useEvents } from '../context/EventsContext'
@@ -303,7 +304,8 @@ export default function Landing() {
         ) : (
           <div className="hm-grid">
             {visible.map((event, i) => {
-              const sc = statusConfig[event.status] ?? statusConfig.open
+              const isClosed = isRegistrationClosed(event)
+              const sc = isClosed ? closedStatus : statusConfig[event.status] ?? statusConfig.open
               const pct = percent(event)
               const hasPhotos = Array.isArray(event.photos) && event.photos.length > 0
               const isFull = event.status === 'full'
@@ -378,11 +380,11 @@ export default function Landing() {
                       <button
                         type="button"
                         className="be-btn-primary"
-                        disabled={isFull}
+                        disabled={isFull || isClosed}
                         onClick={() => navigate(`/events/${event.slug}`)}
                       >
-                        {isFull ? 'Event Full' : 'Register'}
-                        {!isFull && <ArrowRight size={14} aria-hidden="true" />}
+                        {isClosed ? 'Registration Closed' : isFull ? 'Event Full' : 'Register'}
+                        {!isFull && !isClosed && <ArrowRight size={14} aria-hidden="true" />}
                       </button>
                       <button
                         type="button"

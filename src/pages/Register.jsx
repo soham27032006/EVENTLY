@@ -4,7 +4,7 @@ import { Button, Badge } from '@figma/astraui'
 import { ArrowLeft, ArrowRight, CalendarDays, MapPin, ChevronDown, User, Mail, GraduationCap, Check, QrCode, ClipboardList, Clock } from 'lucide-react'
 import { statusConfig } from '../data/events'
 import { getEventCover } from '../utils/eventCover'
-import { hasEventPassed } from '../utils/eventDate'
+import { hasEventPassed, isRegistrationClosed } from '../utils/eventDate'
 import { useEvents } from '../context/EventsContext'
 import { useAuth } from '../context/AuthContext'
 import { useRegistrations } from '../context/RegistrationsContext'
@@ -80,12 +80,12 @@ export default function Register() {
     )
   }
 
-  // Past events can't be registered; no form, so nothing can be stored.
-  if (hasEventPassed(event)) {
+  // Started or past events can't be registered; no form, so nothing can be stored.
+  if (isRegistrationClosed(event)) {
     return (
       <div className="p-2xl flex flex-col items-center justify-center gap-xl h-full">
-        <p className="text-heading text-text-secondary">This event has ended</p>
-        <p className="text-label-sm text-text-secondary">Registration closed after {event.date}.</p>
+        <p className="text-heading text-text-secondary">{hasEventPassed(event) ? 'This event has ended' : 'This event has started'}</p>
+        <p className="text-label-sm text-text-secondary">Registration closed when the event started ({event.date}{event.time ? `, ${event.time}` : ''}).</p>
         <Button variant="primary" onClick={() => navigate(`/events/${slug}`)}>Back to event</Button>
       </div>
     )
@@ -114,9 +114,9 @@ export default function Register() {
       setErrors(p => ({ ...p, agreed: "You've already registered for this event." }))
       return
     }
-    // Covers a form left open until after the event day ended.
-    if (hasEventPassed(event)) {
-      setErrors(p => ({ ...p, agreed: 'This event has ended. Registration is closed.' }))
+    // Covers a form left open until after the event started.
+    if (isRegistrationClosed(event)) {
+      setErrors(p => ({ ...p, agreed: 'This event has started. Registration is closed.' }))
       return
     }
     // The detail page disables Register for full events; this URL must not bypass that.
@@ -146,6 +146,10 @@ export default function Register() {
       attended: false,
     })
 
+    if (!newReg) {
+      setErrors(p => ({ ...p, agreed: 'This event has started. Registration is closed.' }))
+      return
+    }
     incrementRegistered(event.id)
 
     setTicket({ code, id: newReg.id })

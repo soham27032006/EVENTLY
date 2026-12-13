@@ -1,5 +1,6 @@
 import { createContext, useContext, useState, useEffect } from 'react'
 import { EVENTS } from '../data/events'
+import { isRegistrationClosed } from '../utils/eventDate'
 
 const EventsContext = createContext({
   events: EVENTS,
@@ -76,7 +77,7 @@ export function EventsProvider({ children }) {
   const incrementRegistered = (id) => {
     setOrgEvents(prev =>
       prev.map(e => {
-        if (e.id !== id) return e
+        if (e.id !== id || isRegistrationClosed(e)) return e
         const registered = (e.registered ?? 0) + 1
         // Reaching capacity closes registration everywhere that gates on status === 'full'.
         return { ...e, registered, ...(registered >= e.capacity && e.status !== 'cancelled' ? { status: 'full' } : {}) }

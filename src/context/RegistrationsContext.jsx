@@ -1,4 +1,5 @@
 import { createContext, useContext, useState, useEffect } from 'react'
+import { isRegistrationClosed } from '../utils/eventDate'
 
 const RegistrationsContext = createContext({
   registrations: [],
@@ -26,7 +27,10 @@ export function RegistrationsProvider({ children }) {
     }
   }, [registrations])
 
+  // Refuses (returns null) once the event has started, so no caller can store a
+  // registration for a started or past event.
   const addRegistration = (reg) => {
+    if (isRegistrationClosed({ date: reg?.eventDate, time: reg?.eventTime })) return null
     const newReg = {
       ...reg,
       id: `reg-${Date.now()}`,

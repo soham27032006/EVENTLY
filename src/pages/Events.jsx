@@ -6,6 +6,7 @@ import {
 } from 'lucide-react'
 import { CATEGORIES, statusConfig } from '../data/events'
 import { getEventCover } from '../utils/eventCover'
+import { isRegistrationClosed, closedStatus } from '../utils/eventDate'
 import { inlineText } from '../utils/richText'
 import { useEvents } from '../context/EventsContext'
 import PhotoModal from '../components/PhotoModal'
@@ -193,7 +194,8 @@ export default function Events() {
       ) : (
         <div className={view === 'list' ? 'be-list' : 'be-grid'}>
           {filtered.map((event, i) => {
-            const sc = statusConfig[event.status] ?? statusConfig.open
+            const isClosed = isRegistrationClosed(event)
+            const sc = isClosed ? closedStatus : statusConfig[event.status] ?? statusConfig.open
             const pct = event.capacity > 0 ? Math.round((event.registered / event.capacity) * 100) : 0
             const hasPhotos = Array.isArray(event.photos) && event.photos.length > 0
             const isFull = event.status === 'full'
@@ -281,11 +283,11 @@ export default function Events() {
                     <button
                       type="button"
                       className="be-btn-primary"
-                      disabled={isFull}
+                      disabled={isFull || isClosed}
                       onClick={() => navigate(`/events/${event.slug}`)}
                     >
-                      {isFull ? 'Event Full' : 'Register'}
-                      {!isFull && <ArrowRight size={14} aria-hidden="true" />}
+                      {isClosed ? 'Registration Closed' : isFull ? 'Event Full' : 'Register'}
+                      {!isFull && !isClosed && <ArrowRight size={14} aria-hidden="true" />}
                     </button>
                     <button
                       type="button"
