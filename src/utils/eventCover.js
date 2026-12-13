@@ -63,6 +63,23 @@ const STALE_DEFAULTS = new Set([
   'https://images.unsplash.com/photo-1555244162-803834f70033?w=1200&q=85',
 ])
 
+// Locally hosted covers (public/events/, credits in public/events/CREDITS.md)
+// for events whose original images were replaced. Seed events are keyed by
+// slug; organiser-created events (stored in browser localStorage) by title,
+// because their slugs are generated per event.
+const LOCAL_COVER = (file) => `${import.meta.env.BASE_URL}events/${file}`
+const COVER_BY_SLUG = {
+  'build-night-hackathon': LOCAL_COVER('build-night-hackathon.jpg'),
+  'morning-yoga-session': LOCAL_COVER('sunrise-yoga.jpg'),
+  'open-mic-night': LOCAL_COVER('open-mic-night.jpg'),
+  'design-jam': LOCAL_COVER('design-jam.jpg'),
+}
+const COVER_BY_TITLE = {
+  'dj night': LOCAL_COVER('dj-night.jpg'),
+  '24 hr hackathon': LOCAL_COVER('hackathon-24hr.jpg'),
+  '8 hr hackathon': LOCAL_COVER('hackathon-8hr.jpg'),
+}
+const normTitle = (t) => String(t ?? '').toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim()
 function strHash(s) {
   let h = 0
   for (let i = 0; i < s.length; i++) h = (Math.imul(31, h) + s.charCodeAt(i)) | 0
@@ -72,11 +89,15 @@ function strHash(s) {
 /**
  * Returns the best cover image URL for an event.
  * Priority:
+ *   0. A locally hosted replacement cover (COVER_BY_SLUG / COVER_BY_TITLE)
  *   1. User-uploaded data URL (base64)
  *   2. A unique curated URL already on the event (not a stale category default)
  *   3. A pool photo chosen deterministically by event slug/id/title
  */
 export function getEventCover(event) {
+  // Replaced covers win over whatever image the event stored.
+  const local = COVER_BY_SLUG[event?.slug] ?? COVER_BY_TITLE[normTitle(event?.title)]
+  if (local) return local
   const photo = event?.coverPhoto ?? ''
   // Keep user uploads exactly as-is
   if (photo.startsWith('data:')) return photo
