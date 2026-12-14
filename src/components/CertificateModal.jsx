@@ -1,7 +1,7 @@
 import { useRef, useEffect, useMemo, useState } from 'react'
 import QRCode from 'qrcode'
 import { Button } from '@figma/astraui'
-import { X, Download, Award, Copy, Share2, Maximize2 } from 'lucide-react'
+import { X, Download, Copy, Share2, Maximize2 } from 'lucide-react'
 import { decodeCertificate, buildVerifyUrl } from '../utils/certificate'
 import { formatCheckInTime } from '../utils/checkIn'
 
@@ -103,88 +103,82 @@ export default function CertificateModal({ payload, onClose }) {
   const canShare = typeof navigator.share === 'function'
 
   return (
-    <div className="modal-backdrop" onClick={onClose}>
+    // Same glass dialog as AwardCertificateModal (om-aw-* classes in index.css).
+    <div className="om-aw-backdrop" onClick={onClose}>
       <div
-        className="modal-content bg-surface-bg rounded-corner-lg overflow-hidden"
-        style={{ width: 'min(90vw, 440px)' }}
+        className="om-aw-dialog animate-scale-in"
+        style={{ width: 'min(480px, 100%)' }}
         role="dialog"
         aria-modal="true"
         aria-labelledby="certificate-modal-title"
         onClick={(e) => e.stopPropagation()}
       >
-        <div className="bg-brand-tertiary px-xl py-xl text-center border-b border-border-secondary">
-          <div className="flex justify-end mb-md">
-            <button onClick={onClose} aria-label="Close">
-              <X size={18} className="text-text-secondary hover:text-text-primary transition-colors" />
-            </button>
+        <div className="om-aw-head">
+          <div>
+            <h2 id="certificate-modal-title" className="om-aw-title">
+              {cert.type === 'award' ? 'Certificate of achievement' : 'Certificate of attendance'}
+            </h2>
+            <p className="om-aw-sub">
+              For {cert.name}{cert.type === 'award' && cert.awardTitle ? ` · ${cert.awardTitle}` : ''}
+            </p>
           </div>
-          <div className="flex justify-center mb-md animate-scale-in">
-            <Award size={40} className="text-brand-primary" />
-          </div>
-          <h2 id="certificate-modal-title" className="text-heading text-text-primary">
-            {cert.type === 'award' ? 'Certificate of achievement' : 'Certificate of attendance'}
-          </h2>
-          {cert.type === 'award' && (
-            <p className="text-label text-brand-primary font-semibold mt-xs">{cert.awardTitle}</p>
-          )}
-          <p className="text-label-sm text-text-secondary mt-xs">
-            The attendee scans this QR or opens the link to verify and save it
-          </p>
+          <button type="button" className="om-aw-close" onClick={onClose} aria-label="Close">
+            <X size={16} />
+          </button>
         </div>
 
-        <div className="flex flex-col items-center gap-lg px-xl py-xl">
-          <div className="bg-white rounded-corner-lg p-xl shadow-sm">
-            <canvas ref={canvasRef} width={180} height={180} />
-          </div>
-
-          <div className="w-full bg-bg-faint rounded-corner-md p-lg flex flex-col gap-sm">
-            <div>
-              <p className="text-label text-text-primary font-semibold">{cert.eventTitle}</p>
-              <p className="text-label-sm text-text-secondary mt-xs">{cert.name}</p>
-            </div>
-            <div className="border-t border-border-secondary pt-sm mt-xs flex flex-col gap-xs">
-              <p className="text-video-title text-text-secondary">
-                {cert.eventDate}{cert.category ? ` · ${cert.category}` : ''}
-              </p>
-              <p className="text-video-title text-text-secondary">Checked in {formatCheckInTime(cert.checkedInAt)}</p>
-              <p className="text-video-title text-text-secondary">Issued by {cert.issuer || 'Organiser'}</p>
-            </div>
-            <div className="border-t border-border-secondary pt-sm mt-xs">
-              <p className="text-video-title text-text-tertiary font-medium tracking-widest uppercase">{cert.cid}</p>
+        <div>
+          <span className="om-aw-label">Scan to verify</span>
+          <div style={{ display: 'flex', justifyContent: 'center' }}>
+            <div style={{ background: '#fff', borderRadius: 16, padding: 16, boxShadow: '0 10px 40px rgba(82, 80, 243, 0.25)' }}>
+              <canvas ref={canvasRef} width={180} height={180} />
             </div>
           </div>
+          <p className="om-aw-hint" style={{ textAlign: 'center' }}>The attendee scans this QR or opens the link to verify and save it.</p>
+        </div>
 
-          <p className="text-video-title text-text-tertiary text-center">
-            Integrity-checked, not cryptographically signed yet.
-          </p>
+        <div>
+          <span className="om-aw-label">Details</span>
+          <div style={{ padding: 14, borderRadius: 12, background: 'rgba(82, 80, 243, 0.08)', border: '1px solid rgba(167, 139, 250, 0.18)', display: 'flex', flexDirection: 'column', gap: 4 }}>
+            <p style={{ fontSize: 15, fontWeight: 600, color: 'var(--text-primary)' }}>{cert.eventTitle}</p>
+            <p style={{ fontSize: 13, color: 'var(--text-secondary)' }}>
+              {cert.eventDate}{cert.category ? ` · ${cert.category}` : ''}
+            </p>
+            <p style={{ fontSize: 13, color: 'var(--text-secondary)' }}>Checked in {formatCheckInTime(cert.checkedInAt)}</p>
+            <p style={{ fontSize: 13, color: 'var(--text-secondary)' }}>Issued by {cert.issuer || 'Organiser'}</p>
+            <p style={{ fontSize: 12, color: 'var(--text-tertiary)', letterSpacing: '0.12em', marginTop: 4 }}>{cert.cid}</p>
+          </div>
+        </div>
 
+        <div>
+          <label className="om-aw-label" htmlFor="certificate-modal-link">Certificate link</label>
           <input
+            id="certificate-modal-link"
             readOnly
             value={verifyUrl}
-            aria-label="Certificate link"
             onFocus={(e) => e.target.select()}
-            className="w-full rounded-corner-md px-md py-sm text-video-title text-text-primary"
-            style={{ background: 'var(--surface-bg)', border: '1px solid var(--border-primary)', outline: 'none' }}
+            className="om-aw-input"
           />
-
-          <div className="flex flex-wrap justify-center gap-sm">
-            <Button variant="neutral" size="small" iconStart={<Copy size={14} />} onClick={handleCopy}>
-              Copy link
-            </Button>
-            {canShare && (
-              <Button variant="neutral" size="small" iconStart={<Share2 size={14} />} onClick={handleShare}>
-                Share
-              </Button>
-            )}
-            <Button variant="neutral" size="small" iconStart={<Download size={14} />} onClick={handleDownload}>
-              Download PNG
-            </Button>
-            <Button ref={openBigRef} variant="neutral" size="small" iconStart={<Maximize2 size={14} />} onClick={() => setFullScreen(true)}>
-              Show QR full-screen
-            </Button>
-          </div>
-          <p className="text-video-title text-text-secondary" role="status">{copyNote}</p>
+          <p className="om-aw-hint">Integrity-checked, not cryptographically signed yet.</p>
         </div>
+
+        <div className="om-aw-foot" style={{ justifyContent: 'center' }}>
+          <button type="button" className="om-btn-outline om-btn-sm" onClick={handleCopy}>
+            <Copy size={14} /> Copy link
+          </button>
+          {canShare && (
+            <button type="button" className="om-btn-outline om-btn-sm" onClick={handleShare}>
+              <Share2 size={14} /> Share
+            </button>
+          )}
+          <button type="button" className="om-btn-outline om-btn-sm" onClick={handleDownload}>
+            <Download size={14} /> Download PNG
+          </button>
+          <button ref={openBigRef} type="button" className="om-btn-primary om-btn-sm" onClick={() => setFullScreen(true)}>
+            <Maximize2 size={14} /> Show QR full-screen
+          </button>
+        </div>
+        <p className="om-aw-hint" style={{ textAlign: 'center', marginTop: 0 }} role="status">{copyNote}</p>
       </div>
 
       {fullScreen && (

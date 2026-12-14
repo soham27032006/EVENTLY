@@ -30,16 +30,6 @@
   <rect width="1440" height="900" fill="url(#fogBR)"/>
   <rect width="1440" height="900" fill="url(#fogL)"/>
 
-  <!-- Truss / speaker tower, far left top -->
-  <g stroke="#1a1838" stroke-width="3">
-    <rect x="18" y="0" width="56" height="470" fill="#0a0918"/>
-    <path d="M18 0 L74 50 L18 100 L74 150 L18 200 L74 250 L18 300 L74 350 L18 400 L74 450"/>
-    <path d="M74 0 L18 50 L74 100 L18 150 L74 200 L18 250 L74 300 L18 350 L74 400 L18 450"/>
-    <rect x="0" y="470" width="96" height="120" rx="4" fill="#0a0918"/>
-    <circle cx="48" cy="510" r="22" stroke="#26234d"/>
-    <circle cx="48" cy="565" r="12" stroke="#26234d"/>
-  </g>
-
   <!-- Glowing arcs: top-left, bottom-left, bottom-right -->
   <g stroke="#8b5cf6" stroke-width="2" stroke-opacity="0.5">
     <g filter="url(#glow)" stroke-width="4">

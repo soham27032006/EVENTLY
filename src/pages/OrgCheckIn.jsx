@@ -1,8 +1,6 @@
 import { useState, useEffect } from 'react'
 import { useNavigate, useParams } from 'react-router-dom'
-import { Button, Badge } from '@figma/astraui'
-import { ArrowLeft, CheckCircle2, Clock, XCircle, ShieldAlert, ScanLine, Keyboard } from 'lucide-react'
-import { InputField } from '../components/fields'
+import { ArrowLeft, CheckCircle2, Clock, XCircle, ShieldAlert, ScanLine, Keyboard, Ticket, History, CalendarX2, Smartphone } from 'lucide-react'
 import QrCameraScanner from '../components/QrCameraScanner'
 import { useEvents } from '../context/EventsContext'
 import { useRegistrations } from '../context/RegistrationsContext'
@@ -13,23 +11,24 @@ const METHOD_LABEL = { qr: 'QR', manual: 'Manual', legacy: 'Legacy QR' }
 
 function Row({ label, value, mono }) {
   return (
-    <div className="flex items-start justify-between gap-lg">
-      <span className="text-video-title text-text-tertiary flex-shrink-0">{label}</span>
-      <span className={`text-label-sm text-text-primary text-right${mono ? ' font-mono' : ''}`}>{value}</span>
+    <div className="sc-row">
+      <span className="sc-row-label">{label}</span>
+      <span className={`sc-row-value${mono ? ' font-mono' : ''}`}>{value}</span>
     </div>
   )
 }
 
 function ResultPanel({ result, onNext }) {
   const { status, record } = result
-  let icon, badge, body
+  let tone, Icon, label, title, body
 
   if (status === 'checked-in') {
-    icon = <CheckCircle2 size={40} style={{ color: 'var(--success)' }} />
-    badge = <Badge label="Checked in" variant="success" />
+    tone = 'success'
+    Icon = CheckCircle2
+    label = 'Checked in'
+    title = record.name
     body = (
-      <div className="w-full bg-bg-faint rounded-corner-md p-lg flex flex-col gap-sm">
-        <Row label="Attendee" value={record.name} />
+      <div className="sc-rows">
         <Row label="Event" value={record.eventTitle} />
         <Row label="Ticket" value={record.ticketCode} mono />
         <Row label="Checked in" value={formatCheckInTime(record.checkedInAt)} />
@@ -37,38 +36,39 @@ function ResultPanel({ result, onNext }) {
       </div>
     )
   } else if (status === 'already') {
-    icon = <Clock size={40} style={{ color: 'var(--warning)' }} />
-    badge = <Badge label="Already checked in" variant="warning" />
+    tone = 'warning'
+    Icon = Clock
+    label = 'Already checked in'
+    title = record.name
     body = (
-      <div className="w-full bg-bg-faint rounded-corner-md p-lg flex flex-col gap-sm">
-        <Row label="Attendee" value={record.name} />
+      <div className="sc-rows">
         <Row label="Event" value={record.eventTitle} />
         <Row label="Ticket" value={record.ticketCode} mono />
-        <p className="text-label-sm text-text-secondary pt-sm">
-          Checked in at {formatCheckInTime(record.checkedInAt)}
-        </p>
+        <Row label="Checked in at" value={formatCheckInTime(record.checkedInAt)} />
       </div>
     )
   } else {
-    const Icon = result.reason === 'tampered' ? ShieldAlert : XCircle
-    icon = <Icon size={40} style={{ color: 'var(--danger)' }} />
-    badge = <Badge label="Not checked in" variant="danger" />
-    body = (
-      <div className="flex flex-col gap-xs text-center" style={{ maxWidth: 380 }}>
-        <p className="text-label text-text-primary font-semibold">{result.title}</p>
-        <p className="text-label-sm text-text-secondary" style={{ lineHeight: 1.6 }}>{result.message}</p>
-      </div>
-    )
+    tone = 'danger'
+    Icon = result.reason === 'tampered' ? ShieldAlert : XCircle
+    label = 'Not checked in'
+    title = result.title
+    body = <p className="sc-result-msg">{result.message}</p>
   }
 
   return (
-    <div className="bg-surface-bg rounded-corner-lg p-xl flex flex-col items-center gap-lg" role="status" aria-live="polite">
-      <div className="animate-scale-in">{icon}</div>
-      {badge}
+    <div className={`sc-card sc-result sc-result-${tone}`} role="status" aria-live="polite">
+      <div className="sc-result-head">
+        <div className="sc-result-icon animate-scale-in"><Icon size={30} /></div>
+        <div className="min-w-0">
+          <span className="sc-result-pill">{label}</span>
+          <p className="sc-result-title">{title}</p>
+        </div>
+      </div>
       {body}
-      <Button variant="primary" iconStart={<ScanLine size={16} />} onClick={onNext}>
+      <button type="button" className="om-btn-primary sc-btn-block" onClick={onNext}>
+        <ScanLine size={16} />
         Scan next
-      </Button>
+      </button>
     </div>
   )
 }
@@ -128,57 +128,108 @@ export default function OrgCheckIn() {
 
   if (id && !scopedEvent) {
     return (
-      <div className="p-2xl flex flex-col items-center gap-lg text-center">
-        <p className="text-label text-text-primary">Event not found.</p>
-        <Button variant="neutral" onClick={() => navigate('/org/events')}>Back to dashboard</Button>
+      <div className="sc-page p-2xl animate-fade-up">
+        <div className="sc-card sc-empty">
+          <div className="sc-tile"><CalendarX2 size={26} /></div>
+          <p className="sc-empty-title">Event not found.</p>
+          <button type="button" className="om-btn-outline" onClick={() => navigate('/org/events')}>Back to dashboard</button>
+        </div>
       </div>
     )
   }
 
+  const scopedCheckIns = scopedEvent ? checkIns.filter(c => c.eventId === scopedEvent.id) : checkIns
+  const recent = scopedCheckIns.slice(0, 5)
+
   return (
-    <div className="p-2xl max-w-2xl mx-auto flex flex-col gap-xl animate-fade-up">
-      <div className="flex items-center gap-lg">
+    <div className="sc-page p-2xl animate-fade-up">
+      <div>
         <button
-          className="flex items-center gap-sm text-text-secondary hover:text-text-primary transition-colors"
+          type="button"
+          className="om-back"
           onClick={() => navigate(scopedEvent ? `/org/events/${scopedEvent.id}/manage` : '/org/events')}
         >
           <ArrowLeft size={16} />
-          <span className="text-label-sm">{scopedEvent ? 'Manage event' : 'Dashboard'}</span>
+          <span>{scopedEvent ? 'Manage event' : 'Dashboard'}</span>
         </button>
       </div>
 
-      <div>
-        <p className="text-label-sm text-text-secondary mb-xs">Check-in</p>
-        <h1 className="text-title text-text-primary">{scopedEvent ? scopedEvent.title : 'Scan tickets'}</h1>
-        <p className="text-label-sm text-text-tertiary mt-xs">
+      <div className="sc-header">
+        <p className="om-eyebrow">Check-in</p>
+        <h1 className="act-h1 text-text-primary sc-title">
+          {scopedEvent ? scopedEvent.title : <>Scan <span className="act-accent">tickets</span></>}
+        </h1>
+        <p className="act-subtitle">
           {scopedEvent ? 'Scanning for this event only' : 'Any event'}
         </p>
       </div>
 
-      {result ? <ResultPanel result={result} onNext={handleNext} /> : <QrCameraScanner onDetect={handleRaw} />}
-
-      <form onSubmit={handleManual} className="bg-surface-bg rounded-corner-lg p-xl flex flex-col gap-lg">
-        <h2 className="text-label text-text-primary font-semibold flex items-center gap-sm">
-          <Keyboard size={16} className="text-text-secondary" />
-          Enter ticket code
-        </h2>
-        <InputField
-          label="Ticket code"
-          name="ticketCode"
-          placeholder="EVT-XXXXXX"
-          autoComplete="off"
-          value={code}
-          onChange={setCode}
-        />
-        <p className="text-video-title text-text-tertiary -mt-md">
-          Manual entry only works for tickets registered on this device. For everyone else, scan their QR code.
-        </p>
-        <div>
-          <Button variant="neutral" type="submit">Check in</Button>
+      <div className="sc-grid">
+        <div className="sc-col">
+          {result ? <ResultPanel result={result} onNext={handleNext} /> : <QrCameraScanner onDetect={handleRaw} />}
         </div>
-      </form>
 
-      <p className="text-video-title text-text-tertiary text-center">Check-ins are saved on this device.</p>
+        <div className="sc-col">
+          <form onSubmit={handleManual} className="sc-card">
+            <h2 className="sc-card-title">
+              <span className="sc-tile sc-tile-sm"><Keyboard size={16} /></span>
+              Enter ticket code
+            </h2>
+            <label className="sc-field">
+              <span className="sc-field-label">Ticket code</span>
+              <span className="sc-input-wrap">
+                <Ticket size={16} className="sc-input-icon" aria-hidden="true" />
+                <input
+                  className="sc-input"
+                  name="ticketCode"
+                  placeholder="EVT-XXXXXX"
+                  autoComplete="off"
+                  value={code}
+                  onChange={e => setCode(e.target.value)}
+                />
+              </span>
+            </label>
+            <p className="sc-hint">
+              Manual entry only works for tickets registered on this device. For everyone else, scan their QR code.
+            </p>
+            <button type="submit" className="om-btn-primary sc-btn-block">
+              <CheckCircle2 size={16} />
+              Check in
+            </button>
+          </form>
+
+          <div className="sc-card">
+            <div className="sc-card-head">
+              <h2 className="sc-card-title">
+                <span className="sc-tile sc-tile-sm"><History size={16} /></span>
+                Recent check-ins
+              </h2>
+              <span className="om-count">{scopedCheckIns.length}</span>
+            </div>
+            {recent.length === 0 ? (
+              <p className="sc-hint">No one checked in yet. Scanned attendees will appear here.</p>
+            ) : (
+              <ul className="sc-recent">
+                {recent.map(c => (
+                  <li key={`${c.eventId}::${c.ticketCode}`} className="sc-recent-item">
+                    <span className="sc-recent-dot" aria-hidden="true" />
+                    <div className="min-w-0 flex-1">
+                      <p className="sc-recent-name">{c.name}</p>
+                      <p className="sc-recent-meta">
+                        <span className="font-mono">{c.ticketCode}</span>
+                        {!scopedEvent && <> · {c.eventTitle}</>}
+                      </p>
+                    </div>
+                    <span className="sc-recent-time">{formatCheckInTime(c.checkedInAt)}</span>
+                  </li>
+                ))}
+              </ul>
+            )}
+          </div>
+        </div>
+      </div>
+
+      <p className="sc-footer"><Smartphone size={14} aria-hidden="true" /> Check-ins are saved on this device.</p>
     </div>
   )
 }

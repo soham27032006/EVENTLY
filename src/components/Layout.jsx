@@ -1,6 +1,6 @@
 import { useState, useRef, useEffect, startTransition } from 'react'
 import { useNavigate, useLocation } from 'react-router-dom'
-import { SidebarNavigation, SidebarButton, Avatar, Tooltip } from '@figma/astraui'
+import { SidebarNavigation, SidebarButton, Avatar } from '@figma/astraui'
 import { Home, CalendarDays, BookOpen, Folder, Settings, Plus, LayoutDashboard, LogOut, LogIn, Award, User } from 'lucide-react'
 import { useAuth } from '../context/AuthContext'
 
@@ -94,13 +94,11 @@ export default function Layout({ children }) {
         footer={!user ? (
           // Signed-out visitors (public event pages) get a sign-in button that returns here.
           <div className="relative flex flex-col items-center gap-sm">
-            <Tooltip content="Sign in" position="right">
-              <SidebarButton
-                icon={<LogIn size={22} strokeWidth={1.5} aria-hidden="true" focusable="false" />}
-                aria-label="Sign in"
-                onClick={() => navigate('/login', { state: { from: pathname + search + hash } })}
-              />
-            </Tooltip>
+            <SidebarButton
+              icon={<LogIn size={22} strokeWidth={1.5} aria-hidden="true" focusable="false" />}
+              aria-label="Sign in"
+              onClick={() => navigate('/login', { state: { from: pathname + search + hash } })}
+            />
           </div>
         ) : (
           <div className="relative flex flex-col items-center gap-sm" ref={profileRef}>
@@ -144,20 +142,17 @@ export default function Layout({ children }) {
               </div>
             )}
 
-            <Tooltip content="Settings" position="right">
-              <SidebarButton
-                icon={<Settings size={22} strokeWidth={1.5} aria-hidden="true" focusable="false" />}
-                onClick={() => navigate('/settings')}
-                active={pathname === '/settings'}
-                aria-label="Settings"
-              />
-            </Tooltip>
+            <SidebarButton
+              icon={<Settings size={22} strokeWidth={1.5} aria-hidden="true" focusable="false" />}
+              onClick={() => navigate('/settings')}
+              active={pathname === '/settings'}
+              aria-label="Settings"
+            />
 
             <button
               ref={avatarRef}
               onClick={() => setShowProfile(p => !p)}
               className="rounded-full hover:opacity-90 transition-opacity"
-              title="Profile & sign out"
               aria-label="Profile & sign out"
               aria-haspopup="menu"
               aria-expanded={showProfile}
@@ -169,14 +164,14 @@ export default function Layout({ children }) {
         )}
       >
         {navItems.map(({ key, icon: Icon, label }) => (
-          <Tooltip key={key} content={label} position="right">
-            <SidebarButton
-              icon={<Icon size={22} strokeWidth={1.5} aria-hidden="true" focusable="false" />}
-              active={activeKey === key}
-              aria-label={label}
-              onClick={() => navigate(key)}
-            />
-          </Tooltip>
+          // No hover tooltip (user preference); aria-label keeps the name for screen readers.
+          <SidebarButton
+            key={key}
+            icon={<Icon size={22} strokeWidth={1.5} aria-hidden="true" focusable="false" />}
+            active={activeKey === key}
+            aria-label={label}
+            onClick={() => navigate(key)}
+          />
         ))}
       </SidebarNavigation>
 

@@ -187,7 +187,7 @@ export default function Register() {
         <div className="rg-layout">
           <div className="rg-main">
             <header className="animate-fade-up">
-              <h1 className="act-h1">Register for <span className="act-accent">event</span></h1>
+              <h1 className="act-h1 text-text-primary">Register for <span className="act-accent">event</span></h1>
               <p className="act-subtitle">Fill in your details — you'll get a QR ticket immediately.</p>
             </header>
 

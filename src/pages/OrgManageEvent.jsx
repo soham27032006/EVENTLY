@@ -21,25 +21,7 @@ import { toCsv, downloadCsv } from '../utils/csv'
 import { statusConfig } from '../data/events'
 import { getEventCover } from '../utils/eventCover'
 
-const FIRST = ['Arjun', 'Priya', 'Mohammed', 'Sara', 'Raj', 'Ananya', 'Vikram', 'Ishaan', 'Neha', 'Amit', 'Divya', 'Kiran', 'Rohit', 'Meera', 'Aditya', 'Pooja', 'Suresh', 'Kavita', 'Rahul', 'Sanya']
-const LAST  = ['Sharma', 'Patel', 'Khan', 'Mehta', 'Singh', 'Kumar', 'Nair', 'Joshi', 'Verma', 'Gupta', 'Iyer', 'Reddy', 'Pillai', 'Chatterjee', 'Bose', 'Das', 'Mishra', 'Rao', 'Tiwari', 'Agarwal']
-const COLLEGES = ['iit', 'bits', 'vit', 'nit', 'srm', 'manipal']
 
-function generateAttendees(seed, count) {
-  const hash = (s) => s.split('').reduce((a, c) => a * 31 + c.charCodeAt(0), 7)
-  return Array.from({ length: count }, (_, i) => {
-    const h = hash(seed + i)
-    const first = FIRST[Math.abs(h) % FIRST.length]
-    const last = LAST[Math.abs(h * 13) % LAST.length]
-    const college = COLLEGES[Math.abs(h * 7) % COLLEGES.length]
-    return {
-      id: `att-${i}`,
-      name: `${first} ${last}`,
-      email: `${first.toLowerCase()}.${last.toLowerCase()}@${college}.edu.in`,
-      ticket: `EVT-${(Math.abs(h) % 900000 + 100000).toString()}`,
-    }
-  })
-}
 
 export default function OrgManageEvent() {
   const navigate = useNavigate()
@@ -87,12 +69,11 @@ export default function OrgManageEvent() {
   const isOwner = Boolean(event.createdByEmail) && event.createdByEmail === user?.email
   const config = statusConfig[event.status]
   const fillPct = Math.round((event.registered / event.capacity) * 100)
-  // Real registrations made on this device first; seed events are padded with
-  // demo rows up to their seeded count (their other registrants live on students' devices).
   const realAttendees = registrations
     .filter(r => r.eventId === event.id)
     .map(r => ({ id: r.id, name: r.registrantName, email: r.registrantEmail, ticket: r.ticketCode }))
-  const attendees = [...realAttendees, ...generateAttendees(event.id, Math.max(0, event.registered - realAttendees.length))]
+  // Only real registrations: no generated demo rows.
+  const attendees = realAttendees
   const filtered = attendees.filter(a =>
     a.name.toLowerCase().includes(search.toLowerCase()) ||
     a.email.toLowerCase().includes(search.toLowerCase()) ||

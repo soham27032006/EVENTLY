@@ -1,6 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
-import { Button } from '@figma/astraui'
-import { Lock, CameraOff, ShieldAlert, VideoOff, AlertTriangle, RotateCcw } from 'lucide-react'
+import { Lock, Camera, CameraOff, ShieldAlert, VideoOff, AlertTriangle, RotateCcw, ScanLine } from 'lucide-react'
 import { decodeQrImageData, createBarcodeDetector } from '../utils/qrDecode'
 
 const DECODE_INTERVAL_MS = 120
@@ -163,44 +162,63 @@ export default function QrCameraScanner({ onDetect }) {
   const Icon = guidance?.icon
 
   return (
-    <div className="bg-surface-bg rounded-corner-lg p-xl flex flex-col gap-lg">
+    <div className="sc-card sc-camera-card">
+      <div className="sc-card-head">
+        <h2 className="sc-card-title">
+          <span className="sc-tile sc-tile-sm"><ScanLine size={16} /></span>
+          Camera scanner
+        </h2>
+        <span className={`sc-live${status === 'scanning' ? ' is-on' : ''}`}>
+          <span className="sc-live-dot" aria-hidden="true" />
+          {status === 'scanning' ? 'Live' : status === 'starting' ? 'Starting' : 'Off'}
+        </span>
+      </div>
+
       {/* The video stays mounted while starting so the stream has a target. */}
       {(status === 'starting' || status === 'scanning') && (
         <div className="flex flex-col gap-md">
-          <div className="relative overflow-hidden rounded-corner-lg" style={{ aspectRatio: '1 / 1', background: '#000' }}>
+          <div className="sc-viewport">
             <video
               ref={videoRef}
-              className="w-full object-cover"
-              style={{ height: '100%', display: 'block' }}
+              className="sc-video"
               muted
               playsInline
               autoPlay
             />
-            <div
-              className="rounded-corner-lg"
-              aria-hidden="true"
-              style={{ position: 'absolute', inset: '15%', border: '2px solid rgba(255,255,255,0.85)' }}
-            />
+            {status === 'starting' && (
+              <div className="sc-viewport-wait" aria-hidden="true">
+                <div className="sc-tile"><Camera size={26} /></div>
+                <p>Waiting for camera — allow access when your browser asks, or enter the ticket code.</p>
+              </div>
+            )}
+            <div className="sc-frame" aria-hidden="true">
+              <span className="sc-corner sc-corner-tl" />
+              <span className="sc-corner sc-corner-tr" />
+              <span className="sc-corner sc-corner-bl" />
+              <span className="sc-corner sc-corner-br" />
+              {status === 'scanning' && <span className="sc-scanline" />}
+            </div>
           </div>
-          <p className="text-label-sm text-text-secondary text-center" role="status">
+          <p className="sc-camera-caption" role="status">
             {status === 'starting' ? 'Starting camera…' : "Point the camera at the attendee's QR code"}
           </p>
         </div>
       )}
 
       {guidance && (
-        <div className="flex flex-col items-center text-center gap-md py-xl" role="alert">
-          <div className="rounded-corner-lg p-lg" style={{ background: 'var(--brand-tertiary)' }}>
-            <Icon size={28} className="text-brand-primary" />
+        <div className="sc-camera-off" role="alert">
+          <div className="sc-tile sc-tile-lg">
+            <Icon size={28} />
           </div>
           <div className="flex flex-col gap-xs" style={{ maxWidth: 380 }}>
-            <p className="text-label text-text-primary font-semibold">{guidance.title}</p>
-            <p className="text-label-sm text-text-secondary" style={{ lineHeight: 1.6 }}>{guidance.body}</p>
+            <p className="sc-camera-off-title">{guidance.title}</p>
+            <p className="sc-camera-off-body">{guidance.body}</p>
           </div>
           {RETRYABLE.includes(status) && (
-            <Button variant="neutral" size="small" iconStart={<RotateCcw size={14} />} onClick={() => setAttempt(a => a + 1)}>
+            <button type="button" className="om-btn-outline om-btn-sm" onClick={() => setAttempt(a => a + 1)}>
+              <RotateCcw size={14} />
               Try again
-            </Button>
+            </button>
           )}
         </div>
       )}

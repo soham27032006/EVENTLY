@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useState, useEffect } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import {
   ArrowRight, CalendarDays, Users, TrendingUp, MapPin, Star, Camera, GraduationCap,
@@ -63,6 +63,26 @@ function pickFeatured(events) {
   return upcoming[0] ?? open[0] ?? null
 }
 
+// Every event happening from today through the next 7 days (earliest first),
+// for the rotating "Featured this week" slot. Falls back to the single pick.
+function pickFeaturedWeek(events) {
+  const start = new Date()
+  start.setHours(0, 0, 0, 0)
+  const end = start.getTime() + 8 * 24 * 60 * 60 * 1000
+  const week = events
+    .filter((e) => e.status !== 'cancelled' && e.status !== 'ended')
+    .filter((e) => {
+      const t = Date.parse(e.date)
+      return Number.isFinite(t) && t >= start.getTime() && t < end
+    })
+    .sort((a, b) => Date.parse(a.date) - Date.parse(b.date))
+  if (week.length) return week
+  const one = pickFeatured(events)
+  return one ? [one] : []
+}
+
+const FEATURE_ROTATE_MS = 5000
+
 export default function Landing() {
   const navigate = useNavigate()
   const { user } = useAuth()
@@ -77,7 +97,18 @@ export default function Landing() {
     return matchCat && matchSearch
   })
   const visible = filtered.slice(0, GRID_LIMIT)
-  const featured = pickFeatured(events)
+  const weekEvents = pickFeaturedWeek(events)
+  const [featureIndex, setFeatureIndex] = useState(0)
+  const [featurePaused, setFeaturePaused] = useState(false)
+  const featured = weekEvents.length ? weekEvents[featureIndex % weekEvents.length] : null
+
+  // Auto-advance through this week's events; paused on hover/focus and for reduced motion.
+  useEffect(() => {
+    if (weekEvents.length < 2 || featurePaused) return
+    if (window.matchMedia?.('(prefers-reduced-motion: reduce)').matches) return
+    const id = setInterval(() => setFeatureIndex((i) => (i + 1) % weekEvents.length), FEATURE_ROTATE_MS)
+    return () => clearInterval(id)
+  }, [weekEvents.length, featurePaused])
 
   const seeFeatured = () => {
     const el = document.getElementById('hm-featured')
@@ -181,7 +212,14 @@ export default function Landing() {
             const CatIcon = CATEGORY_ICONS[featured.category] ?? Tag
             const badge = dateBadge(featured.date)
             return (
-              <article className="hm-feature">
+              <article
+                key={featured.id}
+                className="hm-feature animate-fade-up"
+                onMouseEnter={() => setFeaturePaused(true)}
+                onMouseLeave={() => setFeaturePaused(false)}
+                onFocus={() => setFeaturePaused(true)}
+                onBlur={() => setFeaturePaused(false)}
+              >
                 <div className="hm-feature-cover">
                   <img src={getEventCover(featured)} alt={featured.title} />
                   <div className="be-date" aria-hidden="true">
@@ -254,6 +292,20 @@ export default function Landing() {
               </article>
             )
           })()}
+          {weekEvents.length > 1 && (
+            <div className="hm-feature-dots" role="group" aria-label="This week's events">
+              {weekEvents.map((e, i) => (
+                <button
+                  key={e.id}
+                  type="button"
+                  className={`hm-feature-dot${i === featureIndex % weekEvents.length ? ' is-active' : ''}`}
+                  aria-label={`Show ${e.title}`}
+                  aria-pressed={i === featureIndex % weekEvents.length}
+                  onClick={() => setFeatureIndex(i)}
+                />
+              ))}
+            </div>
+          )}
         </section>
       )}
 
